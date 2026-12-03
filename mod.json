@@ -14,7 +14,7 @@
 	"dependencies": [
 		{
 			"id": "geode.texture-loader",
-			"version": ">=v1.8.0",
+			"version": "v1.8.0",
 			"importance": "required"
 		}
 	]
