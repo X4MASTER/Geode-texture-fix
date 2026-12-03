@@ -2,6 +2,7 @@
 #include <Geode/modify/OptionsLayer.hpp>
 #include <algorithm>
 #include <cmath>
+#include <functional>
 #include <vector>
 
 using namespace geode::prelude;
@@ -21,11 +22,11 @@ static bool hasLabel(CCNode* node, std::string_view text) {
 }
 
 // Find Texture Loader's button anywhere inside the layer.
-static CCMenuItemSpriteExtra* findTexturesButton(CCNode* node) {
+static CCMenuItem* findTexturesButton(CCNode* node) {
 	if (!node) return nullptr;
-	if (auto item = typeinfo_cast<CCMenuItemSpriteExtra*>(node)) {
+	if (auto item = typeinfo_cast<CCMenuItem*>(node)) {
 		if (node->getID().find("texture") != std::string::npos ||
-			hasLabel(item->getNormalImage(), "Textures")) {
+			hasLabel(item, "Textures")) {
 			return item;
 		}
 	}
@@ -36,25 +37,27 @@ static CCMenuItemSpriteExtra* findTexturesButton(CCNode* node) {
 }
 
 static void fixLayer(OptionsLayer* layer) {
-	auto btn = findTexturesButton(layer);
-	if (!btn) return;
+	auto main = layer->m_mainLayer;
+	if (!main || main->getChildByID(FIX_MENU_ID)) return;
 
-	auto oldMenu = typeinfo_cast<CCMenu*>(btn->getParent());
+	auto original = findTexturesButton(layer);
+	if (!original) return;
+
+	auto oldMenu = typeinfo_cast<CCMenu*>(original->getParent());
 	if (!oldMenu) return;
-	// Already moved by us
-	if (oldMenu->getID() == FIX_MENU_ID) return;
 
-	// Take the button out of the old menu
-	Ref<CCMenuItemSpriteExtra> keep = btn;
-	btn->removeFromParentAndCleanup(false);
+	// Keep the original button alive: the new "T" button triggers it.
+	Ref<CCMenuItem> keep = original;
+	int prio = oldMenu->getTouchPriority();
+	original->removeFromParentAndCleanup(false);
 
-	// Put the other buttons back where they belong
+	// Put the remaining buttons back where they belong
 	if (oldMenu->getLayout()) {
 		oldMenu->updateLayout();
 	} else {
 		std::vector<float> ys;
 		for (auto child : CCArrayExt<CCNode*>(oldMenu->getChildren())) {
-			if (typeinfo_cast<CCMenuItemSpriteExtra*>(child)) {
+			if (typeinfo_cast<CCMenuItem*>(child)) {
 				float y = child->getPositionY();
 				bool known = false;
 				for (auto v : ys) if (std::abs(v - y) < 1.f) known = true;
@@ -63,30 +66,37 @@ static void fixLayer(OptionsLayer* layer) {
 		}
 		if (ys.size() >= 2) {
 			std::sort(ys.begin(), ys.end(), std::greater<float>());
-			float rowHeight = ys[0] - ys[1];
-			float shift = rowHeight * static_cast<float>(Mod::get()->getSettingValue<double>("shift-rows"));
+			float shift = (ys[0] - ys[1]) * 0.5f; // half a row
 			for (auto child : CCArrayExt<CCNode*>(oldMenu->getChildren())) {
 				child->setPositionY(child->getPositionY() - shift);
 			}
 		}
 	}
 
-	// Own menu attached directly to the layer, which is not scaled by the pop-in animation
+	// Menu inside the popup's main layer, so it follows the popup animation
 	auto menu = CCMenu::create();
 	menu->setID(FIX_MENU_ID);
 	menu->setPosition({0.f, 0.f});
-	layer->addChild(menu, 100);
-	menu->setHandlerPriority(oldMenu->getTouchPriority());
+	main->addChild(menu, 100);
+	menu->setHandlerPriority(prio);
 
-	float scale = static_cast<float>(Mod::get()->getSettingValue<double>("scale"));
-	keep->setPosition({
-		static_cast<float>(Mod::get()->getSettingValue<double>("pos-x")),
-		static_cast<float>(Mod::get()->getSettingValue<double>("pos-y"))
+	// Corner of the popup (top right), converted into the main layer's own space
+	auto winSize = CCDirector::get()->getWinSize();
+	CCPoint target = {winSize.width / 2 + 158.f, winSize.height / 2 + 138.f};
+	CCPoint anchorOffset = main->isIgnoreAnchorPointForPosition() ? CCPointZero : main->getAnchorPointInPoints();
+	CCPoint local = ccp(
+		target.x - main->getPositionX() + anchorOffset.x,
+		target.y - main->getPositionY() + anchorOffset.y
+	);
+
+	auto label = CCLabelBMFont::create("T", "bigFont.fnt");
+	auto sprite = CircleButtonSprite::create(label, CircleBaseColor::Green, CircleBaseSize::Small);
+	auto button = CCMenuItemExt::createSpriteExtra(sprite, [keep](CCMenuItemSpriteExtra*) {
+		keep->activate();
 	});
-	menu->addChild(keep);
-	keep->setScale(0.f);
-	keep->m_baseScale = scale;
-	keep->runAction(CCEaseBackOut::create(CCScaleTo::create(0.25f, scale)));
+	button->setID("textures-button"_spr);
+	button->setPosition(local);
+	menu->addChild(button);
 }
 
 class $modify(FixedOptionsLayer, OptionsLayer) {

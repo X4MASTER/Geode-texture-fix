@@ -1,0 +1,19 @@
+# Misc Textures Fix Changelog
+
+## v1.1.0
+- Removed the mod settings
+- Textures button is now a small round "T" button on the top right corner of the settings popup
+- The "T" button follows the popup's open animation
+- Texture Loader is now a required dependency
+- Updated the mod description
+- Every new commit on GitHub now publishes a release with the `.geode` file
+
+## v1.0.1
+- Fixed the Textures button disappearing after the popup finished opening
+- Moved the other settings buttons back down so they no longer overlap the "Settings" title
+- Renamed the mod to Misc Textures Fix and added a description
+- Now targets Geode 6.1.0
+
+## v1.0.0
+- Initial release
+- Moves the Texture Loader button out of the way so it no longer covers the Music/SFX sliders

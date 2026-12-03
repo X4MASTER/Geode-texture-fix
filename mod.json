@@ -8,40 +8,14 @@
 	},
 	"id": "x4master.misc-texture-fix",
 	"name": "Misc Textures Fix",
-	"version": "v1.0.1",
+	"version": "v1.1.0",
 	"developer": "X4MASTER",
-	"description": "Fixes the Texture Loader \"Textures\" button overlapping the Music/SFX sliders in the settings menu, and moves the other buttons back so they no longer overlap the title.",
-	"settings": {
-		"pos-x": {
-			"name": "Button X",
-			"description": "Horizontal position of the Textures button (points from the left of the screen).",
-			"type": "float",
-			"default": 44.0,
-			"min": 0.0,
-			"max": 569.0
-		},
-		"pos-y": {
-			"name": "Button Y",
-			"description": "Vertical position of the Textures button (points from the bottom of the screen).",
-			"type": "float",
-			"default": 250.0,
-			"min": 0.0,
-			"max": 320.0
-		},
-		"scale": {
-			"name": "Button Scale",
-			"type": "float",
-			"default": 0.7,
-			"min": 0.3,
-			"max": 1.5
-		},
-		"shift-rows": {
-			"name": "Move Buttons Down",
-			"description": "How far to move the settings buttons back down, in button rows (0.5 = half a row). Only used when the menu has no automatic layout.",
-			"type": "float",
-			"default": 0.5,
-			"min": 0.0,
-			"max": 2.0
+	"description": "Fixes the settings menu layout broken by Texture Loader. The big \"Textures\" button is replaced by a small round \"T\" button on the corner of the settings popup (it animates with the popup), and the other buttons no longer overlap the title or the Music/SFX sliders.",
+	"dependencies": [
+		{
+			"id": "geode.texture-loader",
+			"version": ">=1.8.0",
+			"importance": "required"
 		}
-	}
+	]
 }
