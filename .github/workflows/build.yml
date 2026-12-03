@@ -25,6 +25,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The mod lives in the mod/ folder; the Geode build expects it at the project root
+      - name: Prepare mod files
+        shell: bash
+        run: cp -r mod/. .
+
       - name: Build the mod
         uses: geode-sdk/build-geode-mod@main
         with:
@@ -42,7 +47,7 @@ jobs:
 
       - name: Read mod version
         id: ver
-        run: echo "version=$(jq -r .version mod.json)" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(jq -r .version mod/mod.json)" >> "$GITHUB_OUTPUT"
 
       - uses: geode-sdk/build-geode-mod/combine@main
         id: build
@@ -57,6 +62,6 @@ jobs:
         with:
           tag_name: ${{ steps.ver.outputs.version }}-build.${{ github.run_number }}
           name: Misc Textures Fix ${{ steps.ver.outputs.version }} (build ${{ github.run_number }})
-          body_path: changelog.md
+          body_path: mod/changelog.md
           target_commitish: ${{ github.sha }}
           files: ${{ steps.build.outputs.build-output }}/*.geode
