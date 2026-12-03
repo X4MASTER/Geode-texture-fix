@@ -1,20 +1,20 @@
 {
-	"geode": "4.0.0",
+	"geode": "6.1.0",
 	"gd": {
 		"win": "*",
 		"android": "*",
 		"mac": "*",
 		"ios": "*"
 	},
-	"id": "yourname.settings-overlap-fix",
-	"name": "Settings Overlap Fix",
-	"version": "v1.0.0",
-	"developer": "YourName",
-	"description": "Moves the Texture Loader button out of the way so it no longer overlaps the Music/SFX sliders in the settings menu.",
+	"id": "x4master.misc-texture-fix",
+	"name": "Misc Textures Fix",
+	"version": "v1.0.1",
+	"developer": "X4MASTER",
+	"description": "Fixes the Texture Loader \"Textures\" button overlapping the Music/SFX sliders in the settings menu, and moves the other buttons back so they no longer overlap the title.",
 	"settings": {
 		"pos-x": {
 			"name": "Button X",
-			"description": "Horizontal position of the Textures button (in points from the left of the screen).",
+			"description": "Horizontal position of the Textures button (points from the left of the screen).",
 			"type": "float",
 			"default": 44.0,
 			"min": 0.0,
@@ -22,7 +22,7 @@
 		},
 		"pos-y": {
 			"name": "Button Y",
-			"description": "Vertical position of the Textures button (in points from the bottom of the screen).",
+			"description": "Vertical position of the Textures button (points from the bottom of the screen).",
 			"type": "float",
 			"default": 250.0,
 			"min": 0.0,
@@ -34,6 +34,14 @@
 			"default": 0.7,
 			"min": 0.3,
 			"max": 1.5
+		},
+		"shift-rows": {
+			"name": "Move Buttons Down",
+			"description": "How far to move the settings buttons back down, in button rows (0.5 = half a row). Only used when the menu has no automatic layout.",
+			"type": "float",
+			"default": 0.5,
+			"min": 0.0,
+			"max": 2.0
 		}
 	}
 }
