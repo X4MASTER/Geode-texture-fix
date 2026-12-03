@@ -1,5 +1,8 @@
 # Misc Textures Fix Changelog
 
+## v1.1.1
+- Fixed the Texture Loader dependency version format in mod.json
+
 ## v1.1.0
 - Removed the mod settings
 - Textures button is now a small round "T" button on the top right corner of the settings popup
