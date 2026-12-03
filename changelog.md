@@ -1,5 +1,11 @@
 # Misc Textures Fix Changelog
 
+## v1.1.3
+- Shortened the mod description so it fits nicely on the Geode mod page
+
+## v1.1.2
+- Fixed "Invalid Geode file" error: dependencies in mod.json now use the object format
+
 ## v1.1.1
 - Fixed the Texture Loader dependency version format in mod.json
 
