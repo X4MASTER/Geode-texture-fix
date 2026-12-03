@@ -1,0 +1,39 @@
+{
+	"geode": "4.0.0",
+	"gd": {
+		"win": "*",
+		"android": "*",
+		"mac": "*",
+		"ios": "*"
+	},
+	"id": "yourname.settings-overlap-fix",
+	"name": "Settings Overlap Fix",
+	"version": "v1.0.0",
+	"developer": "YourName",
+	"description": "Moves the Texture Loader button out of the way so it no longer overlaps the Music/SFX sliders in the settings menu.",
+	"settings": {
+		"pos-x": {
+			"name": "Button X",
+			"description": "Horizontal position of the Textures button (in points from the left of the screen).",
+			"type": "float",
+			"default": 44.0,
+			"min": 0.0,
+			"max": 569.0
+		},
+		"pos-y": {
+			"name": "Button Y",
+			"description": "Vertical position of the Textures button (in points from the bottom of the screen).",
+			"type": "float",
+			"default": 250.0,
+			"min": 0.0,
+			"max": 320.0
+		},
+		"scale": {
+			"name": "Button Scale",
+			"type": "float",
+			"default": 0.7,
+			"min": 0.3,
+			"max": 1.5
+		}
+	}
+}
