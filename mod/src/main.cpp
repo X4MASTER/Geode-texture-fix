@@ -1,11 +1,21 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/OptionsLayer.hpp>
 #include <Geode/modify/CCMenuItemSpriteExtra.hpp>
+#include <Geode/modify/CCScheduler.hpp>
+#include <Geode/ui/LoadingSpinner.hpp>
 #include <algorithm>
 #include <cctype>
 #include <string>
 
 using namespace geode::prelude;
+
+static bool enabled(char const* setting) {
+	return Mod::get()->getSettingValue<bool>(setting);
+}
+
+// ---------------------------------------------------------------------------
+// Fix 1: the "Menu Music" label in the settings menu is split onto two lines
+// ---------------------------------------------------------------------------
 
 // Widest the one-line "Menu Music" label may be (in points), so it stays inside the popup
 static constexpr float MAX_LABEL_WIDTH = 60.f;
@@ -29,7 +39,7 @@ static CCLabelBMFont* findMenuMusicLabel(CCNode* node) {
 	return nullptr;
 }
 
-// The vanilla "Menu Music" label is wrapped onto two lines. Replace it with a one-line label.
+// Replace the wrapped label with a one-line label.
 static bool fixMenuMusicLabel(OptionsLayer* layer) {
 	auto old = findMenuMusicLabel(layer);
 	if (!old || !old->getParent()) return false;
@@ -57,20 +67,23 @@ static bool fixMenuMusicLabel(OptionsLayer* layer) {
 class $modify(FixedOptionsLayer, OptionsLayer) {
 	void customSetup() {
 		OptionsLayer::customSetup();
+		if (!enabled("fix-menu-music-label")) return;
 
 		if (!fixMenuMusicLabel(this)) {
 			// Not there yet: try once more next frame
 			Ref<OptionsLayer> self = this;
 			queueInMainThread([self]() {
-				fixMenuMusicLabel(self);
+				if (enabled("fix-menu-music-label")) fixMenuMusicLabel(self);
 			});
 		}
 	}
 };
 
-// A button that grows when pressed is drawn in the order it was added, so it can end up
-// underneath its neighbours (e.g. Options under Parental). While a button is held down,
-// raise it above its siblings, and put it back when it is released.
+// ---------------------------------------------------------------------------
+// Fix 2: a button that grows when pressed can end up underneath its neighbours
+// ---------------------------------------------------------------------------
+
+// While a button is held down, raise it above its siblings, and put it back on release.
 class $modify(FrontPressedButton, CCMenuItemSpriteExtra) {
 	struct Fields {
 		int originalZ = 0;
@@ -80,6 +93,7 @@ class $modify(FrontPressedButton, CCMenuItemSpriteExtra) {
 	void selected() {
 		CCMenuItemSpriteExtra::selected();
 
+		if (!enabled("fix-pressed-buttons")) return;
 		auto parent = this->getParent();
 		if (!parent || m_fields->raised) return;
 
@@ -96,8 +110,61 @@ class $modify(FrontPressedButton, CCMenuItemSpriteExtra) {
 	void unselected() {
 		CCMenuItemSpriteExtra::unselected();
 
+		// Always put the button back, even if the setting was turned off while it was held
 		if (!m_fields->raised) return;
 		m_fields->raised = false;
 		if (this->getParent()) this->setZOrder(m_fields->originalZ);
+	}
+};
+
+// ---------------------------------------------------------------------------
+// Fix 3: Geode's rotating loading circles freeze (for example after changing tabs
+// in the mod browser)
+// ---------------------------------------------------------------------------
+
+static bool effectivelyVisible(CCNode* node) {
+	for (auto n = node; n; n = n->getParent()) {
+		if (!n->isVisible()) return false;
+	}
+	return true;
+}
+
+// Restart any visible loading circle that is not spinning.
+static void reviveSpinners(CCNode* node) {
+	if (!node) return;
+
+	if (auto spinner = typeinfo_cast<LoadingSpinner*>(node)) {
+		if (effectivelyVisible(spinner)) {
+			spinner->resumeSchedulerAndActions();
+			if (auto circle = spinner->getSpinner()) {
+				circle->resumeSchedulerAndActions();
+				if (circle->numberOfRunningActions() == 0) {
+					circle->runAction(CCRepeatForever::create(CCRotateBy::create(1.f, 360.f)));
+				}
+			}
+		}
+		return;
+	}
+
+	for (auto child : CCArrayExt<CCNode*>(node->getChildren())) {
+		reviveSpinners(child);
+	}
+}
+
+class $modify(SpinnerWatchdog, CCScheduler) {
+	void update(float dt) {
+		CCScheduler::update(dt);
+
+		// Only the main scheduler, a few times per second
+		auto director = CCDirector::get();
+		if (!director || director->getScheduler() != this) return;
+
+		static float timer = 0.f;
+		timer += dt;
+		if (timer < 0.25f) return;
+		timer = 0.f;
+
+		if (!enabled("fix-loading-spinners")) return;
+		reviveSpinners(director->getRunningScene());
 	}
 };

@@ -8,7 +8,27 @@
 	},
 	"id": "x4master.misc-texture-fix",
 	"name": "Misc Textures Fix",
-	"version": "v1.1.0",
+	"version": "v1.2.0",
 	"developer": "X4MASTER",
-	"description": "Fixes small visual bugs in Geometry Dash."
+	"description": "Fixes small visual bugs in Geometry Dash and Geode.",
+	"settings": {
+		"fix-menu-music-label": {
+			"type": "bool",
+			"default": true,
+			"name": "Fix Menu Music label",
+			"description": "Shows the \"Menu Music\" label in the settings menu on one line instead of splitting it onto two lines. Applies the next time you open the settings menu."
+		},
+		"fix-pressed-buttons": {
+			"type": "bool",
+			"default": true,
+			"name": "Fix pressed buttons",
+			"description": "Makes a button that grows when you press it draw on top of the buttons next to it, instead of sliding underneath them (for example Options and Parental in the settings menu). Works everywhere in the game."
+		},
+		"fix-loading-spinners": {
+			"type": "bool",
+			"default": true,
+			"name": "Fix frozen loading circles",
+			"description": "Keeps the rotating loading circles spinning after you switch tabs, for example on the mod cards in the Geode mod browser. Without this they can freeze and look stuck."
+		}
+	}
 }
