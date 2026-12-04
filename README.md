@@ -8,6 +8,7 @@ A [Geode](https://geode-sdk.org) mod for Geometry Dash that fixes small visual b
 ## Fixes
 
 - The "Menu Music" label in the settings menu is no longer split onto two lines.
+- Buttons that grow when pressed no longer slide underneath the button next to them (like Options and Parental). This applies everywhere in the game.
 
 ## Building
 

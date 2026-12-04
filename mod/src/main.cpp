@@ -1,5 +1,7 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/OptionsLayer.hpp>
+#include <Geode/modify/CCMenuItemSpriteExtra.hpp>
+#include <algorithm>
 #include <cctype>
 #include <string>
 
@@ -63,5 +65,39 @@ class $modify(FixedOptionsLayer, OptionsLayer) {
 				fixMenuMusicLabel(self);
 			});
 		}
+	}
+};
+
+// A button that grows when pressed is drawn in the order it was added, so it can end up
+// underneath its neighbours (e.g. Options under Parental). While a button is held down,
+// raise it above its siblings, and put it back when it is released.
+class $modify(FrontPressedButton, CCMenuItemSpriteExtra) {
+	struct Fields {
+		int originalZ = 0;
+		bool raised = false;
+	};
+
+	void selected() {
+		CCMenuItemSpriteExtra::selected();
+
+		auto parent = this->getParent();
+		if (!parent || m_fields->raised) return;
+
+		int maxZ = this->getZOrder();
+		for (auto child : CCArrayExt<CCNode*>(parent->getChildren())) {
+			maxZ = std::max(maxZ, child->getZOrder());
+		}
+
+		m_fields->originalZ = this->getZOrder();
+		m_fields->raised = true;
+		this->setZOrder(maxZ + 1);
+	}
+
+	void unselected() {
+		CCMenuItemSpriteExtra::unselected();
+
+		if (!m_fields->raised) return;
+		m_fields->raised = false;
+		if (this->getParent()) this->setZOrder(m_fields->originalZ);
 	}
 };
