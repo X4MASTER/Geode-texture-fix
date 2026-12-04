@@ -36,9 +36,30 @@ static CCMenuItem* findTexturesButton(CCNode* node) {
 	return nullptr;
 }
 
+// Is our menu already somewhere in the popup?
+static bool hasFixMenu(CCNode* node) {
+	if (!node) return false;
+	if (node->getID() == FIX_MENU_ID) return true;
+	for (auto child : CCArrayExt<CCNode*>(node->getChildren())) {
+		if (hasFixMenu(child)) return true;
+	}
+	return false;
+}
+
+// Find the slider that is highest on screen (the Music slider).
+static void findHighestSlider(CCNode* node, Slider*& best) {
+	if (!node) return;
+	if (auto slider = typeinfo_cast<Slider*>(node)) {
+		if (!best || slider->getPositionY() > best->getPositionY()) best = slider;
+	}
+	for (auto child : CCArrayExt<CCNode*>(node->getChildren())) {
+		findHighestSlider(child, best);
+	}
+}
+
 static void fixLayer(OptionsLayer* layer) {
 	auto main = layer->m_mainLayer;
-	if (!main || main->getChildByID(FIX_MENU_ID)) return;
+	if (!main || hasFixMenu(layer)) return;
 
 	auto original = findTexturesButton(layer);
 	if (!original) return;
@@ -73,21 +94,33 @@ static void fixLayer(OptionsLayer* layer) {
 		}
 	}
 
-	// Menu inside the popup's main layer, so it follows the popup animation
+	// Place the button next to the Music/SFX sliders, using the Music slider as a reference.
+	// It goes in the same parent as the sliders, so it follows the popup animation.
+	Slider* musicSlider = nullptr;
+	findHighestSlider(layer, musicSlider);
+
+	CCNode* parent = main;
+	CCPoint local;
+	if (musicSlider && musicSlider->getParent()) {
+		parent = musicSlider->getParent();
+		// Empty area left of the sliders: 147 points left of the slider center, 11 points below it
+		local = ccp(musicSlider->getPositionX() - 147.f, musicSlider->getPositionY() - 11.f);
+	} else {
+		// Fallback: same spot, computed from the popup's main layer
+		auto winSize = CCDirector::get()->getWinSize();
+		CCPoint target = {winSize.width / 2 - 147.f, 94.f};
+		CCPoint anchorOffset = main->isIgnoreAnchorPointForPosition() ? CCPointZero : main->getAnchorPointInPoints();
+		local = ccp(
+			target.x - main->getPositionX() + anchorOffset.x,
+			target.y - main->getPositionY() + anchorOffset.y
+		);
+	}
+
 	auto menu = CCMenu::create();
 	menu->setID(FIX_MENU_ID);
 	menu->setPosition({0.f, 0.f});
-	main->addChild(menu, 100);
+	parent->addChild(menu, 100);
 	menu->setHandlerPriority(prio);
-
-	// Corner of the popup (top right), converted into the main layer's own space
-	auto winSize = CCDirector::get()->getWinSize();
-	CCPoint target = {winSize.width / 2 + 158.f, winSize.height / 2 + 138.f};
-	CCPoint anchorOffset = main->isIgnoreAnchorPointForPosition() ? CCPointZero : main->getAnchorPointInPoints();
-	CCPoint local = ccp(
-		target.x - main->getPositionX() + anchorOffset.x,
-		target.y - main->getPositionY() + anchorOffset.y
-	);
 
 	auto label = CCLabelBMFont::create("T", "bigFont.fnt");
 	auto sprite = CircleButtonSprite::create(label, CircleBaseColor::Green, CircleBaseSize::Small);

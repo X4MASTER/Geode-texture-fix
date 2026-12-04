@@ -8,7 +8,7 @@
 	},
 	"id": "x4master.misc-texture-fix",
 	"name": "Misc Textures Fix",
-	"version": "v1.1.3",
+	"version": "v1.1.4",
 	"developer": "X4MASTER",
 	"description": "Fixes Texture Loader's overlapping Textures button in the settings menu.",
 	"dependencies": {

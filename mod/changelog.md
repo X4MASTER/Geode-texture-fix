@@ -1,5 +1,9 @@
 # Misc Textures Fix Changelog
 
+## v1.1.4
+- The "T" button is now placed next to the Music/SFX sliders, to the left of them
+- It stays attached to the popup during the open animation
+
 ## v1.1.3
 - Shortened the mod description so it fits nicely on the Geode mod page
 
