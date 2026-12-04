@@ -1,5 +1,10 @@
 # Misc Textures Fix Changelog
 
+## v1.2.0
+- The mod now fixes general visual bugs in Geometry Dash
+- Removed the Texture Loader dependency
+- Updated the description and README
+
 ## v1.1.4
 - The "T" button is now placed next to the Music/SFX sliders, to the left of them
 - It stays attached to the popup during the open animation

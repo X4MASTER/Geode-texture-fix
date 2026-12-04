@@ -8,13 +8,7 @@
 	},
 	"id": "x4master.misc-texture-fix",
 	"name": "Misc Textures Fix",
-	"version": "v1.1.4",
+	"version": "v1.2.0",
 	"developer": "X4MASTER",
-	"description": "Fixes Texture Loader's overlapping Textures button in the settings menu.",
-	"dependencies": {
-		"geode.texture-loader": {
-			"version": ">=v1.8.0",
-			"importance": "required"
-		}
-	}
+	"description": "Fixes small visual bugs in Geometry Dash."
 }

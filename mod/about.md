@@ -1,10 +1,7 @@
 # Misc Textures Fix
 
-Texture Loader adds a big **Textures** button to the vanilla settings menu. That extra row makes the menu overlap itself: the button covers the Music slider label and the top row of buttons runs into the "Settings" title.
+A small collection of fixes for visual bugs in vanilla Geometry Dash: things that overlap, misalign or render wrong.
 
-This mod fixes the layout:
+No settings and no extra mods needed, just install it.
 
-- The Textures button is replaced by a small round **T** button on the corner of the settings popup. It opens Texture Loader exactly like the old button and animates with the popup.
-- The other settings buttons are moved back down so they no longer overlap the title.
-
-**Requires** [Texture Loader](mod:geode.texture-loader).
+Found a visual bug? Report it on the GitHub repository.
