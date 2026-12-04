@@ -1,7 +1,10 @@
 # Misc Textures Fix
 
-A small collection of fixes for visual bugs in vanilla Geometry Dash: things that overlap, misalign or render wrong.
+A small collection of fixes for visual bugs in vanilla Geometry Dash.
+
+**Fixes:**
+- The "Menu Music" label in the settings menu is no longer split onto two lines.
 
 No settings and no extra mods needed, just install it.
 
-Found a visual bug? Report it on the GitHub repository.
+> This mod was created with the help of AI.
