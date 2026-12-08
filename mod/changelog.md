@@ -1,19 +1,28 @@
-# Misc Textures Fix Changelog
+# Changelog
+
+## v1.3.2
+- **Added** a logo
+- **Changed** the descriptions and changelog to read better
+
+## v1.3.1
+- **Changed** the code is now split into one file per fix
+- **Changed** the loading circle fix is lighter. It skips hidden menus and does nothing in levels
+- **Fixed** a possible crash when looking for buttons and labels
 
 ## v1.3.0
-- Texture Loader's big Textures button no longer breaks the settings menu layout
-- Added a three-dot button under Parental that swaps Parental with a purple Textures button
-- The other settings buttons are moved back into place, so they no longer overlap the title
-- Added a setting for this fix. Texture Loader is a suggested (optional) dependency
+- **Added** three dots under Parental that swap it with a purple Textures button
+- **Added** a setting for the Textures button. Texture Loader is now an optional dependency
+- **Fixed** Texture Loader's Textures button breaking the settings menu
+- **Fixed** Account and How To Play overlapping the settings title
 
 ## v1.2.0
-- Fixed Geode's rotating loading circles freezing, for example after changing tabs in the mod browser
-- Added a setting to turn off each fix, with a description for each one
-- The mod now also fixes visual bugs in Geode, not only in vanilla Geometry Dash
+- **Added** a fix for Geode's loading circles freezing after you switch tabs
+- **Added** a setting for each fix
+- **Changed** the mod now fixes Geode bugs too, not just Geometry Dash ones
 
 ## v1.1.0
-- Fixed buttons that grow when pressed drawing underneath their neighbours (for example Options and Parental, or Account and How To Play, in the settings menu). Pressed buttons now draw on top everywhere in the game
+- **Fixed** pressed buttons sliding under their neighbours, like Options and Parental. This is fixed in every menu
 
 ## v1.0.0
-- Initial release
-- Fixed the "Menu Music" label in the settings menu being split onto two lines
+- First release
+- **Fixed** the Menu Music label being split over two lines

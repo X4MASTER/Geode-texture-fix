@@ -49,6 +49,10 @@ jobs:
         id: ver
         run: echo "version=$(jq -r .version mod/mod.json)" >> "$GITHUB_OUTPUT"
 
+      # Release notes: only the newest version from the changelog
+      - name: Write release notes
+        run: awk '/^## /{n++} n==1' mod/changelog.md > release-notes.md
+
       - uses: geode-sdk/build-geode-mod/combine@main
         id: build
 
@@ -62,6 +66,6 @@ jobs:
         with:
           tag_name: ${{ steps.ver.outputs.version }}-build.${{ github.run_number }}
           name: Misc Textures Fix ${{ steps.ver.outputs.version }} (build ${{ github.run_number }})
-          body_path: mod/changelog.md
+          body_path: release-notes.md
           target_commitish: ${{ github.sha }}
           files: ${{ steps.build.outputs.build-output }}/*.geode
