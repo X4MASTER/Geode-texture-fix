@@ -1,5 +1,11 @@
 # Misc Textures Fix Changelog
 
+## v1.3.0
+- Texture Loader's big Textures button no longer breaks the settings menu layout
+- Added a three-dot button under Parental that swaps Parental with a purple Textures button
+- The other settings buttons are moved back into place, so they no longer overlap the title
+- Added a setting for this fix. Texture Loader is a suggested (optional) dependency
+
 ## v1.2.0
 - Fixed Geode's rotating loading circles freezing, for example after changing tabs in the mod browser
 - Added a setting to turn off each fix, with a description for each one

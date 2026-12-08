@@ -8,10 +8,16 @@
 	},
 	"id": "x4master.misc-texture-fix",
 	"name": "Misc Textures Fix",
-	"version": "v1.2.0",
+	"version": "v1.3.0",
 	"developer": "X4MASTER",
 	"description": "Fixes small visual bugs in Geometry Dash and Geode.",
 	"settings": {
+		"textures-button-swap": {
+			"type": "bool",
+			"default": true,
+			"name": "Textures button swap",
+			"description": "Replaces Texture Loader's big Textures button in the settings menu with a small three-dot button under Parental. Pressing the dots swaps Parental with a purple Textures button (press again to swap back). Needs Texture Loader. Applies the next time you open the settings menu."
+		},
 		"fix-menu-music-label": {
 			"type": "bool",
 			"default": true,
@@ -29,6 +35,12 @@
 			"default": true,
 			"name": "Fix frozen loading circles",
 			"description": "Keeps the rotating loading circles spinning after you switch tabs, for example on the mod cards in the Geode mod browser. Without this they can freeze and look stuck."
+		}
+	},
+	"dependencies": {
+		"geode.texture-loader": {
+			"version": ">=v1.8.0",
+			"importance": "suggested"
 		}
 	}
 }

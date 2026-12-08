@@ -5,7 +5,11 @@
 #include <Geode/ui/LoadingSpinner.hpp>
 #include <algorithm>
 #include <cctype>
+#include <cmath>
+#include <functional>
+#include <memory>
 #include <string>
+#include <vector>
 
 using namespace geode::prelude;
 
@@ -64,18 +68,180 @@ static bool fixMenuMusicLabel(OptionsLayer* layer) {
 	return true;
 }
 
+// ---------------------------------------------------------------------------
+// Texture Loader's big "Textures" button breaks the settings menu layout.
+// It is removed from the menu, the other buttons move back into place, and a small
+// three-dot button under "Parental" swaps Parental with a purple Textures button.
+// ---------------------------------------------------------------------------
+
+static CCLabelBMFont* findLabelCI(CCNode* node, std::string_view lower) {
+	if (!node) return nullptr;
+	if (auto label = typeinfo_cast<CCLabelBMFont*>(node)) {
+		if (normalize(label->getString()) == lower) return label;
+	}
+	for (auto child : CCArrayExt<CCNode*>(node->getChildren())) {
+		if (auto found = findLabelCI(child, lower)) return found;
+	}
+	return nullptr;
+}
+
+static CCMenuItem* findItemWithLabel(CCNode* node, std::string_view lower) {
+	if (!node) return nullptr;
+	if (auto item = typeinfo_cast<CCMenuItem*>(node)) {
+		if (findLabelCI(item, lower)) return item;
+	}
+	for (auto child : CCArrayExt<CCNode*>(node->getChildren())) {
+		if (auto found = findItemWithLabel(child, lower)) return found;
+	}
+	return nullptr;
+}
+
+static bool hasNodeWithID(CCNode* node, std::string const& id) {
+	if (!node) return false;
+	if (node->getID() == id) return true;
+	for (auto child : CCArrayExt<CCNode*>(node->getChildren())) {
+		if (hasNodeWithID(child, id)) return true;
+	}
+	return false;
+}
+
+static void tintScale9(CCNode* node, ccColor3B color) {
+	if (!node) return;
+	if (auto bg = typeinfo_cast<CCScale9Sprite*>(node)) bg->setColor(color);
+	for (auto child : CCArrayExt<CCNode*>(node->getChildren())) {
+		tintScale9(child, color);
+	}
+}
+
+static void setupTexturesSwap(OptionsLayer* layer) {
+	auto menuID = "textures-swap-menu"_spr;
+	if (hasNodeWithID(layer, menuID)) return;
+
+	// Texture Loader's button (by its text, or by its ID)
+	CCMenuItem* original = findItemWithLabel(layer, "textures");
+	if (!original) return;
+
+	auto oldMenu = typeinfo_cast<CCMenu*>(original->getParent());
+	if (!oldMenu || !oldMenu->getParent()) return;
+
+	auto parental = findItemWithLabel(oldMenu, "parental");
+	if (!parental || parental == original) return;
+
+	// Take the original button out of the menu, but keep it: the new button triggers it
+	Ref<CCMenuItem> keep = original;
+	int prio = oldMenu->getTouchPriority();
+	original->removeFromParentAndCleanup(false);
+
+	// Put the remaining buttons back where they belong
+	if (oldMenu->getLayout()) {
+		oldMenu->updateLayout();
+	} else {
+		std::vector<float> ys;
+		for (auto child : CCArrayExt<CCNode*>(oldMenu->getChildren())) {
+			if (typeinfo_cast<CCMenuItem*>(child)) {
+				float y = child->getPositionY();
+				bool known = false;
+				for (auto v : ys) if (std::abs(v - y) < 1.f) known = true;
+				if (!known) ys.push_back(y);
+			}
+		}
+		if (ys.size() >= 2) {
+			std::sort(ys.begin(), ys.end(), std::greater<float>());
+			float shift = (ys[0] - ys[1]) * 0.5f; // half a row
+			for (auto child : CCArrayExt<CCNode*>(oldMenu->getChildren())) {
+				child->setPositionY(child->getPositionY() - shift);
+			}
+		}
+	}
+
+	// Our own menu, placed exactly over the old one, so layout updates can't move our buttons
+	auto menu = CCMenu::create();
+	menu->setID(menuID);
+	menu->setContentSize(oldMenu->getContentSize());
+	menu->setAnchorPoint(oldMenu->getAnchorPoint());
+	menu->ignoreAnchorPointForPosition(oldMenu->isIgnoreAnchorPointForPosition());
+	menu->setPosition(oldMenu->getPosition());
+	menu->setScale(oldMenu->getScale());
+	oldMenu->getParent()->addChild(menu, oldMenu->getZOrder() + 1);
+	menu->setHandlerPriority(prio);
+
+	// Purple Textures button, same size and text size as the Parental button
+	CCSize size = parental->getContentSize();
+	if (auto extra = typeinfo_cast<CCMenuItemSpriteExtra*>(parental)) {
+		if (auto img = extra->getNormalImage()) size = img->getContentSize();
+	}
+	float textScale = 0.8f;
+	if (auto label = findLabelCI(parental, "parental")) textScale = label->getScale();
+
+	auto texSprite = ButtonSprite::create(
+		"Textures", static_cast<int>(size.width), true, "goldFont.fnt", "GJ_button_04.png", size.height, textScale
+	);
+	ccColor3B purple = {150, 70, 220};
+	tintScale9(texSprite, purple);
+
+	auto texButton = CCMenuItemExt::createSpriteExtra(texSprite, [keep](CCMenuItemSpriteExtra*) {
+		keep->activate();
+	});
+	texButton->setPosition(parental->getPosition());
+	texButton->setVisible(false);
+	menu->addChild(texButton);
+
+	// Three dots under the Parental button
+	auto dots = CCNode::create();
+	dots->setContentSize({36.f, 12.f});
+	auto frame = CCSpriteFrameCache::get()->spriteFrameByName("smallDot.png");
+	for (int i = 0; i < 3; i++) {
+		CCNode* dot = nullptr;
+		if (frame) {
+			auto sprite = CCSprite::createWithSpriteFrame(frame);
+			sprite->setScale(5.f / std::max(1.f, sprite->getContentSize().width));
+			dot = sprite;
+		} else {
+			auto label = CCLabelBMFont::create(".", "bigFont.fnt");
+			label->setScale(0.5f);
+			dot = label;
+		}
+		dot->setPosition({6.f + 12.f * i, 6.f});
+		dots->addChild(dot);
+	}
+
+	auto showing = std::make_shared<bool>(false);
+	Ref<CCMenuItem> parentalRef = parental;
+	Ref<CCMenuItemSpriteExtra> texRef = texButton;
+	Ref<CCNode> dotsRef = dots;
+	auto toggle = CCMenuItemExt::createSpriteExtra(dots, [showing, parentalRef, texRef, dotsRef, purple](CCMenuItemSpriteExtra*) {
+		*showing = !*showing;
+		parentalRef->setVisible(!*showing);
+		texRef->setVisible(*showing);
+		for (auto child : CCArrayExt<CCNode*>(dotsRef->getChildren())) {
+			ccColor3B color = *showing ? purple : ccColor3B{255, 255, 255};
+			if (auto sprite = typeinfo_cast<CCSprite*>(child)) sprite->setColor(color);
+			else if (auto label = typeinfo_cast<CCLabelBMFont*>(child)) label->setColor(color);
+		}
+	});
+	toggle->setID("textures-swap-dots"_spr);
+	float parentalHeight = size.height * parental->getScaleY();
+	toggle->setPosition({parental->getPositionX(), parental->getPositionY() - parentalHeight / 2.f - 5.f});
+	menu->addChild(toggle);
+}
+
 class $modify(FixedOptionsLayer, OptionsLayer) {
 	void customSetup() {
 		OptionsLayer::customSetup();
-		if (!enabled("fix-menu-music-label")) return;
 
-		if (!fixMenuMusicLabel(this)) {
+		if (enabled("fix-menu-music-label") && !fixMenuMusicLabel(this)) {
 			// Not there yet: try once more next frame
 			Ref<OptionsLayer> self = this;
 			queueInMainThread([self]() {
 				if (enabled("fix-menu-music-label")) fixMenuMusicLabel(self);
 			});
 		}
+
+		// Wait a frame so Texture Loader has added its button
+		Ref<OptionsLayer> self = this;
+		queueInMainThread([self]() {
+			if (enabled("textures-button-swap")) setupTexturesSwap(self);
+		});
 	}
 };
 
