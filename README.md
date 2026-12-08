@@ -1,21 +1,21 @@
 > [!WARNING]
-> This mod was created with the help of AI (Claude by Anthropic). Expect bugs and use it at your own risk.
+> This mod was made with the help of AI (Claude by Anthropic). Expect bugs and use it at your own risk.
+
+<p align="center"><img src="mod/logo.png" width="128" alt="Misc Textures Fix logo"></p>
 
 # Misc Textures Fix
 
-A [Geode](https://geode-sdk.org) mod for Geometry Dash that fixes small visual bugs in the vanilla game.
+A [Geode](https://geode-sdk.org) mod for Geometry Dash. Geometry Dash and Geode have a few small visual bugs that never got fixed, and this mod fixes some of them.
 
-## Fixes
+## What it fixes
 
-- The "Menu Music" label in the settings menu is no longer split onto two lines.
-- Buttons that grow when pressed no longer slide underneath the button next to them (like Options and Parental). This applies everywhere in the game.
-- With Texture Loader installed, its big Textures button no longer breaks the settings menu. A three-dot button under Parental swaps Parental with a purple Textures button.
-- Loading circles in Geode (like on the mod cards) no longer freeze after changing tabs.
+- **Menu Music label:** it's no longer split over two lines in the settings menu.
+- **Pressed buttons:** a button you hold down no longer slides underneath the one next to it, in every menu.
+- **Loading circles:** Geode's spinning circles stop freezing after you switch tabs.
+- **Textures button:** if you use Texture Loader, its big Textures button no longer wrecks the settings menu. Three dots under Parental swap it for a purple Textures button.
+
+Every fix has its own switch in the mod settings.
 
 ## Building
 
-Pushing to `main` builds the mod with GitHub Actions and attaches the `.geode` file to a new release.
-
-## Settings
-
-Each fix can be turned off in the mod settings.
+Every push to `main` builds the mod with GitHub Actions and publishes a release with the `.geode` file.
