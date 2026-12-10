@@ -16,6 +16,11 @@ A [Geode](https://geode-sdk.org) mod for Geometry Dash. Geometry Dash and Geode 
 
 Every fix has its own switch in the mod settings.
 
+## Links
+
+- [Discord server](https://discord.gg/88MY4XtsWg)
+- [Report a bug](https://github.com/X4MASTER/Geode-texture-fix/issues)
+
 ## Building
 
 Every push to `main` builds the mod with GitHub Actions and publishes a release with the `.geode` file.
