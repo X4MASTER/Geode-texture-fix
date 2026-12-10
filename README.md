@@ -12,6 +12,7 @@ A [Geode](https://geode-sdk.org) mod for Geometry Dash. Geometry Dash and Geode 
 - **Menu Music label:** it's no longer split over two lines in the settings menu.
 - **Pressed buttons:** a button you hold down no longer slides underneath the one next to it, in every menu.
 - **Loading circles:** Geode's spinning circles stop freezing after you switch tabs.
+- **Loading circle on errors:** the game's loading circle no longer keeps spinning on top of messages like "No Internet connection!" (The Safe, for example).
 - **Textures button:** if you use Texture Loader, its big Textures button no longer wrecks the settings menu. Three dots under Parental swap it for a purple Textures button.
 
 Every fix has its own switch in the mod settings.
