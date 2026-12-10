@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.5.0
+- **Changed** the three dots are now tiny, round and white, and turn light gray while you hold them
+- **Fixed** the purple Textures button being bigger than the Parental button. It now matches its size
+- **Changed** the Textures button change is off on PC
+- **Changed** the Textures button change turns itself off when High Graphics on Mobile is installed, because that mod puts the Textures button in the Graphics menu. A message tells you once
+
 ## v1.4.0
 - **Fixed** the loading circle spinning on top of "No Internet connection!" in The Safe, and in other menus with the same problem
 - **Added** a setting for it

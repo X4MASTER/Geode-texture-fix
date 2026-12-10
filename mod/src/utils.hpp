@@ -14,6 +14,11 @@ namespace misc {
 		return Mod::get()->getSettingValue<bool>(setting);
 	}
 
+	// "High Graphics on Mobile" adds its own Graphics button to the settings menu
+	inline bool highGraphicsLoaded() {
+		return Loader::get()->isModLoaded("weebify.high-graphics-android");
+	}
+
 	// Lowercase text with line breaks turned into spaces, so "Menu\nMusic" == "menu music".
 	inline std::string normalized(char const* text) {
 		std::string out = text ? text : "";

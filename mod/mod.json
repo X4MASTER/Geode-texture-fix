@@ -8,7 +8,7 @@
 	},
 	"id": "x4master.misc-texture-fix",
 	"name": "Misc Textures Fix",
-	"version": "v1.4.0",
+	"version": "v1.5.0",
 	"developer": "X4MASTER",
 	"description": "Small fixes for annoying visual bugs in Geometry Dash and Geode.",
 	"settings": {
@@ -40,7 +40,7 @@
 			"type": "bool",
 			"default": true,
 			"name": "Textures button",
-			"description": "Texture Loader's Textures button messes up the settings menu. This hides it and puts three dots under Parental instead. Tap them to swap Parental for a purple Textures button, tap again to swap back. Needs Texture Loader. Takes effect the next time you open settings."
+			"description": "Texture Loader's Textures button messes up the settings menu. This hides it and puts three small dots under Parental instead. Tap them to swap Parental for a purple Textures button, tap again to swap back. Needs Texture Loader. Not used on PC, or if High Graphics on Mobile is installed. Takes effect the next time you open settings."
 		}
 	},
 	"dependencies": {

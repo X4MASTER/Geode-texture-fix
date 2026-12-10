@@ -19,9 +19,15 @@ class $modify(FixedOptionsLayer, OptionsLayer) {
 			});
 		}
 
+		// On PC, and with High Graphics on Mobile, the settings menu has a Graphics button and
+		// Texture Loader puts its Textures button there, so there is nothing to swap.
+#ifndef GEODE_IS_DESKTOP
+		if (misc::highGraphicsLoaded()) return;
+
 		// Wait one frame so Texture Loader has added its button first
 		queueInMainThread([self]() {
 			if (misc::enabled("textures-button-swap")) misc::setupTexturesSwap(self);
 		});
+#endif
 	}
 };

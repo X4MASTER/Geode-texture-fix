@@ -9,14 +9,15 @@ using namespace geode::prelude;
 
 namespace {
 	constexpr ccColor3B PURPLE{150, 70, 220};
-	constexpr ccColor3B WHITE{255, 255, 255};
 
-	// Three dots under the Parental button
-	constexpr float DOTS_WIDTH = 36.f;
+	// Three tiny round dots under the Parental button
+	constexpr float DOT_RADIUS = 1.7f;
+	constexpr float DOT_SPACING = 7.f;
+	constexpr float DOTS_WIDTH = 24.f;   // size of the area you can tap
 	constexpr float DOTS_HEIGHT = 12.f;
-	constexpr float DOT_SIZE = 5.f;
-	constexpr float DOT_SPACING = 12.f;
-	constexpr float DOTS_GAP = 5.f; // space between the Parental button and the dots
+	constexpr float DOTS_GAP = 3.f;      // space between the Parental button and the dots
+	constexpr ccColor4F DOT_WHITE{1.f, 1.f, 1.f, 1.f};
+	constexpr ccColor4F DOT_PRESSED{0.72f, 0.72f, 0.72f, 1.f}; // light gray while held
 
 	// With Texture Loader's row gone, the remaining rows are this much too high (in rows)
 	constexpr float ROW_SHIFT = 0.5f;
@@ -61,6 +62,7 @@ namespace {
 		return overlay;
 	}
 
+	// Size of a button's picture (before the button itself is scaled)
 	CCSize buttonSize(CCMenuItem* button) {
 		if (auto extra = typeinfo_cast<CCMenuItemSpriteExtra*>(button)) {
 			if (auto image = extra->getNormalImage()) return image->getContentSize();
@@ -76,49 +78,59 @@ namespace {
 		}
 	}
 
-	// A purple "Textures" button the same size, with the same text size, as `like`.
-	ButtonSprite* createTexturesSprite(CCMenuItem* like) {
-		CCSize size = buttonSize(like);
+	// A purple "Textures" button that ends up exactly as big as the Parental button.
+	CCMenuItemSpriteExtra* createTexturesButton(CCMenuItem* like, std::function<void()> onTap) {
+		CCSize want = buttonSize(like);
 		float textScale = 0.8f;
 		if (auto label = misc::findLabel(like, "parental")) textScale = label->getScale();
 
 		auto sprite = ButtonSprite::create(
-			"Textures", static_cast<int>(size.width), true, "goldFont.fnt", "GJ_button_04.png", size.height, textScale
+			"Textures", static_cast<int>(want.width), true, "goldFont.fnt", "GJ_button_04.png", want.height, textScale
 		);
 		tintBackground(sprite, PURPLE);
-		return sprite;
+
+		auto button = CCMenuItemExt::createSpriteExtra(sprite, [onTap](CCMenuItemSpriteExtra*) { onTap(); });
+
+		// Whatever size ButtonSprite gave us, scale the button so it matches Parental
+		CCSize actual = sprite->getContentSize();
+		float fit = 1.f;
+		if (actual.width > 0.f && actual.height > 0.f) {
+			fit = std::min(want.width / actual.width, want.height / actual.height);
+		}
+		float scale = like->getScale() * fit;
+		button->setScale(scale);
+		button->m_baseScale = scale; // so the press animation returns to this size
+		return button;
+	}
+
+	// Draws the three dots in one color (clears what was drawn before).
+	void paintDots(CCDrawNode* draw, ccColor4F color) {
+		draw->clear();
+		for (int i = -1; i <= 1; i++) {
+			draw->drawDot({DOT_SPACING * i, 0.f}, DOT_RADIUS, color);
+		}
 	}
 
 	CCNode* createDots() {
-		auto dots = CCNode::create();
-		dots->setContentSize({DOTS_WIDTH, DOTS_HEIGHT});
+		auto holder = CCNode::create();
+		holder->setContentSize({DOTS_WIDTH, DOTS_HEIGHT});
 
-		auto frame = CCSpriteFrameCache::get()->spriteFrameByName("smallDot.png");
-		for (int i = 0; i < 3; i++) {
-			CCNode* dot;
-			if (frame) {
-				auto sprite = CCSprite::createWithSpriteFrame(frame);
-				sprite->setScale(DOT_SIZE / std::max(1.f, sprite->getContentSize().width));
-				dot = sprite;
-			} else {
-				// Fallback if the dot sprite does not exist
-				auto label = CCLabelBMFont::create(".", "bigFont.fnt");
-				label->setScale(0.5f);
-				dot = label;
-			}
-			dot->setPosition({DOTS_HEIGHT / 2 + DOT_SPACING * i, DOTS_HEIGHT / 2});
-			dots->addChild(dot);
-		}
-		return dots;
+		auto draw = CCDrawNode::create();
+		draw->setPosition({DOTS_WIDTH / 2, DOTS_HEIGHT / 2});
+		paintDots(draw, DOT_WHITE);
+		holder->addChild(draw);
+		return holder;
 	}
+}
 
-	void setDotsColor(CCNode* dots, ccColor3B color) {
-		auto children = dots->getChildren();
-		if (!children) return;
-		for (auto child : CCArrayExt<CCNode*>(children)) {
-			if (auto sprite = typeinfo_cast<CCSprite*>(child)) sprite->setColor(color);
-			else if (auto label = typeinfo_cast<CCLabelBMFont*>(child)) label->setColor(color);
-		}
+// Called whenever any button is pressed or let go. Only the three-dot button reacts.
+void misc::setDotsPressed(CCMenuItemSpriteExtra* button, bool pressed) {
+	static auto const dotsID = "textures-swap-dots"_spr;
+	if (button->getID() != dotsID) return;
+
+	auto node = misc::findNode(button, [](CCNode* n) { return typeinfo_cast<CCDrawNode*>(n) != nullptr; });
+	if (auto draw = typeinfo_cast<CCDrawNode*>(node)) {
+		paintDots(draw, pressed ? DOT_PRESSED : DOT_WHITE);
 	}
 }
 
@@ -128,6 +140,9 @@ namespace {
 void misc::setupTexturesSwap(OptionsLayer* layer) {
 	auto const menuID = "textures-swap-menu"_spr;
 	if (misc::hasNodeWithID(layer, menuID)) return; // already done
+
+	// A Graphics button means Texture Loader's button lives in the Graphics menu instead
+	if (misc::findItemWithLabel(layer, "graphics")) return;
 
 	auto original = misc::findItemWithLabel(layer, "textures");
 	if (!original) return; // Texture Loader is not installed
@@ -146,27 +161,25 @@ void misc::setupTexturesSwap(OptionsLayer* layer) {
 	auto overlay = createOverlayMenu(menu, menuID);
 
 	// Purple Textures button, hidden until the dots are pressed
-	auto texturesButton = CCMenuItemExt::createSpriteExtra(createTexturesSprite(parental), [keep](CCMenuItemSpriteExtra*) {
-		keep->activate();
-	});
+	auto texturesButton = createTexturesButton(parental, [keep]() { keep->activate(); });
 	texturesButton->setPosition(parental->getPosition());
 	texturesButton->setVisible(false);
 	overlay->addChild(texturesButton);
 
 	// Dots that swap the two buttons (press again to swap back)
-	auto dots = createDots();
 	Ref<CCMenuItem> parentalRef = parental;
 	Ref<CCMenuItemSpriteExtra> texturesRef = texturesButton;
-	Ref<CCNode> dotsRef = dots;
-	auto toggle = CCMenuItemExt::createSpriteExtra(dots, [parentalRef, texturesRef, dotsRef](CCMenuItemSpriteExtra*) {
+	auto toggle = CCMenuItemExt::createSpriteExtra(createDots(), [parentalRef, texturesRef](CCMenuItemSpriteExtra*) {
 		bool showTextures = !texturesRef->isVisible();
 		texturesRef->setVisible(showTextures);
 		parentalRef->setVisible(!showTextures);
-		setDotsColor(dotsRef, showTextures ? PURPLE : WHITE);
 	});
 	toggle->setID("textures-swap-dots"_spr);
 
 	float parentalHeight = buttonSize(parental).height * parental->getScaleY();
-	toggle->setPosition({parental->getPositionX(), parental->getPositionY() - parentalHeight / 2.f - DOTS_GAP});
+	toggle->setPosition({
+		parental->getPositionX(),
+		parental->getPositionY() - parentalHeight / 2.f - DOTS_GAP - DOTS_HEIGHT / 2.f
+	});
 	overlay->addChild(toggle);
 }

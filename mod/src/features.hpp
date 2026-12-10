@@ -9,4 +9,10 @@ namespace misc {
 
 	// Replaces Texture Loader's big Textures button with a three-dot swap button.
 	void setupTexturesSwap(OptionsLayer* layer);
+
+	// Makes the three dots turn gray while they are held down (does nothing for other buttons).
+	void setDotsPressed(CCMenuItemSpriteExtra* button, bool pressed);
+
+	// Tells the player once that the Textures swap is off because of High Graphics on Mobile.
+	void maybeShowHighGraphicsAlert();
 }

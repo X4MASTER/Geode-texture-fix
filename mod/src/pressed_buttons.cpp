@@ -1,5 +1,6 @@
 #include <Geode/modify/CCMenuItemSpriteExtra.hpp>
 #include <algorithm>
+#include "features.hpp"
 #include "utils.hpp"
 
 using namespace geode::prelude;
@@ -15,6 +16,7 @@ class $modify(FrontPressedButton, CCMenuItemSpriteExtra) {
 
 	void selected() {
 		CCMenuItemSpriteExtra::selected();
+		misc::setDotsPressed(this, true);
 
 		if (m_fields->raised || !misc::enabled("fix-pressed-buttons")) return;
 
@@ -34,6 +36,7 @@ class $modify(FrontPressedButton, CCMenuItemSpriteExtra) {
 
 	void unselected() {
 		CCMenuItemSpriteExtra::unselected();
+		misc::setDotsPressed(this, false);
 
 		// Always put the button back, even if the setting was turned off while it was held
 		if (!m_fields->raised) return;
