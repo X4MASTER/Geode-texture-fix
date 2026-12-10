@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.4.0
+- **Fixed** the loading circle spinning on top of "No Internet connection!" in The Safe, and in other menus with the same problem
+- **Added** a setting for it
+
+## v1.3.3
+- **Changed** a new logo
+- **Added** links to the GitHub page and the Discord server
+
 ## v1.3.2
 - **Added** a logo
 - **Changed** the descriptions and changelog to read better

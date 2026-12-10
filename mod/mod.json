@@ -8,7 +8,7 @@
 	},
 	"id": "x4master.misc-texture-fix",
 	"name": "Misc Textures Fix",
-	"version": "v1.3.2",
+	"version": "v1.4.0",
 	"developer": "X4MASTER",
 	"description": "Small fixes for annoying visual bugs in Geometry Dash and Geode.",
 	"settings": {
@@ -30,6 +30,12 @@
 			"name": "Loading circles",
 			"description": "Gets stuck loading circles spinning again, like the ones on the mod cards in the Geode browser after you switch tabs."
 		},
+		"fix-error-loading-circle": {
+			"type": "bool",
+			"default": true,
+			"name": "Loading circle on errors",
+			"description": "Hides the loading circle that keeps spinning on top of messages like \"No Internet connection!\" (for example in The Safe), so you can read them."
+		},
 		"textures-button-swap": {
 			"type": "bool",
 			"default": true,
@@ -42,5 +48,10 @@
 			"version": ">=v1.8.0",
 			"importance": "suggested"
 		}
+	},
+	"links": {
+		"source": "https://github.com/X4MASTER/Geode-texture-fix",
+		"homepage": "https://github.com/X4MASTER/Geode-texture-fix",
+		"community": "https://discord.gg/88MY4XtsWg"
 	}
 }
