@@ -5,7 +5,11 @@
 
 # Level Replays
 
-A [Geode](https://geode-sdk.org) mod for Geometry Dash. Beat a level and your clicks are saved as a replay. Open the level page and tap the replay button next to Play to watch yourself beat it again. The button is gray if the level has no replay yet.
+A [Geode](https://geode-sdk.org) mod for Geometry Dash. Beat a level and your clicks are saved as a replay. Tap the replay button on the level's page (or next to the level card, for official levels) to watch yourself beat it again. The button is gray if the level has no replay yet.
+
+## Debug mode
+
+While a replay plays, the pause menu has a **</>** button. It turns on an overlay with the replay's name, length, clicks and live numbers.
 
 ## Good to know
 
@@ -17,6 +21,14 @@ A [Geode](https://geode-sdk.org) mod for Geometry Dash. Beat a level and your cl
 
 - [Discord server](https://discord.gg/88MY4XtsWg)
 - [Report a bug](https://github.com/X4MASTER/Geode-texture-fix/issues)
+
+## Tests
+
+The replay file format is plain C++ and has its own tests in `tests/`. They run automatically before every build:
+
+```
+g++ -std=c++20 -Wall -Wextra -Werror -I mod/src tests/format_test.cpp mod/src/replay_format.cpp -o format_test && ./format_test
+```
 
 ## Building
 

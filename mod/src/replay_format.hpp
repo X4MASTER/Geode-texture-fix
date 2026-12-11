@@ -1,0 +1,49 @@
+#pragma once
+
+// The replay data and its file format. This file and replay_format.cpp use only the standard
+// library (no game code), so they can be compiled and tested on their own (see tests/).
+
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace replays {
+	// The game runs its physics at this many steps per second by default
+	constexpr double STEPS_PER_SECOND = 240.0;
+
+	// One press or release of a button
+	struct Input {
+		uint32_t frame = 0;     // physics step since the attempt started
+		bool down = false;      // pressed (true) or released (false)
+		bool player1 = true;    // player 1 or player 2
+		uint8_t button = 1;     // 1 = jump, 2 and 3 = left and right (platformer)
+	};
+
+	struct Replay {
+		// What was recorded
+		uint32_t levelVersion = 0;
+		std::string levelName;
+		std::string gameVersion;     // empty if unknown (replays from v1.0.x)
+		uint64_t savedAt = 0;        // unix time in seconds, 0 if unknown
+		uint32_t totalSteps = 0;     // steps from the start to the end of the level
+		std::vector<Input> inputs;
+
+		// Filled in when a file is read
+		uint8_t formatVersion = 2;
+		size_t fileSize = 0;
+
+		size_t pressCount() const;
+		double seconds() const { return totalSteps / STEPS_PER_SECOND; }
+	};
+
+	std::vector<uint8_t> encode(Replay const& replay);
+
+	// Returns nothing if the data is not a valid replay (wrong, cut off or out of order).
+	std::optional<Replay> decode(std::vector<uint8_t> const& bytes);
+
+	// Text helpers
+	std::string strf(char const* format, ...);   // printf into a std::string
+	std::string formatDuration(double seconds);  // "1:23.4", or "1:02:03.4" for long runs
+}

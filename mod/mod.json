@@ -8,7 +8,7 @@
 	},
 	"id": "x4master.level-replays",
 	"name": "Level Replays",
-	"version": "v1.0.0",
+	"version": "v1.1.0",
 	"developer": "X4MASTER",
 	"description": "Saves a replay when you beat a level, so you can watch it again.",
 	"links": {
@@ -22,6 +22,11 @@
 			"importance": "required"
 		}
 	},
+	"resources": {
+		"sprites": [
+			"resources/*.png"
+		]
+	},
 	"settings": {
 		"save-replays": {
 			"type": "bool",
@@ -34,6 +39,12 @@
 			"default": true,
 			"name": "Replace old replays",
 			"description": "When you beat a level that already has a replay, replace it with the new one. Turn this off to keep your first replay."
+		},
+		"only-keep-faster": {
+			"type": "bool",
+			"default": false,
+			"name": "Only keep faster replays",
+			"description": "Only replace an old replay if the new run is faster. Does nothing if \"Replace old replays\" is off."
 		}
 	}
 }

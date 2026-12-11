@@ -1,7 +1,23 @@
 # Changelog
 
+## v1.1.0
+- **Added** a </> button to the pause menu while a replay is playing. It turns the debug overlay on and off
+- **Added** the debug overlay: the replay's name, level ID, save date, game version, length, clicks and average clicks per second, plus live numbers (step, time, clicks so far, next input, held buttons)
+- **Added** a setting to only replace a replay when the new run is faster
+- **Added** more information inside new replays: level name, game version, save date and length. Old replays still work
+- **Added** the number of clicks and the length to the "Replay saved" message
+- **Fixed** a replay that goes out of sync repeating forever. It now stops with a message
+- **Fixed** the first attempt of a level not being recorded in some cases
+- **Fixed** leaving a level in the middle of the game's update when a replay ends
+- **Changed** the code is split into smaller files, and the replay file format has automatic tests
+
+## v1.0.1
+- **Fixed** the replay button showing a broken purple and black square instead of its icon
+- **Changed** the replay button is now in the column of round buttons on the left of the level page, so it no longer covers the stats
+- **Added** replays for the official levels. The button is next to the level card on the main levels screen
+
 ## v1.0.0
 - First release
 - **Added** replays that are saved when you beat a level
-- **Added** a replay button next to Play on the level page. It's gray if the level has no replay
+- **Added** a replay button on the level page. It's gray if the level has no replay
 - **Added** settings to turn saving off, and to keep your first replay instead of replacing it

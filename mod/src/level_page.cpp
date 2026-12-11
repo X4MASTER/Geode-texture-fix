@@ -1,27 +1,32 @@
 #include <Geode/modify/LevelInfoLayer.hpp>
-#include "replays.hpp"
+#include <algorithm>
+#include "replay_button.hpp"
 
 using namespace geode::prelude;
 
 namespace {
 	constexpr float BUTTON_SIZE = 42.f;   // size of the replay button, in points
-	constexpr float BUTTON_GAP = 30.f;    // space between the play button and the replay button
+	constexpr float BUTTON_SPACING = 52.f; // distance between buttons, if the menu has no layout
 
-	// The big play button inside the play menu
-	CCNode* findPlayButton(CCMenu* menu) {
-		if (auto byID = menu->getChildByID("play-button")) return byID;
-
-		CCNode* biggest = nullptr;
+	// Menu without an automatic layout: put the button above the top one
+	void placeAbove(CCMenu* menu, CCNode* button) {
+		float x = 0.f;
+		float top = 0.f;
+		bool first = true;
 		if (auto children = menu->getChildren()) {
 			for (auto child : CCArrayExt<CCNode*>(children)) {
-				if (!typeinfo_cast<CCMenuItemSpriteExtra*>(child)) continue;
-				if (!biggest || child->getContentSize().width > biggest->getContentSize().width) biggest = child;
+				if (child == button) continue;
+				if (first) x = child->getPositionX();
+				top = first ? child->getPositionY() : std::max(top, child->getPositionY());
+				first = false;
 			}
 		}
-		return biggest;
+		button->setPosition({x, top + BUTTON_SPACING});
 	}
 }
 
+// Level page of an online or saved level. The replay button goes in the column of round
+// buttons on the left, where there is free space.
 class $modify(ReplayLevelInfo, LevelInfoLayer) {
 	bool init(GJGameLevel* level, bool challenge) {
 		if (!LevelInfoLayer::init(level, challenge)) return false;
@@ -29,50 +34,15 @@ class $modify(ReplayLevelInfo, LevelInfoLayer) {
 		// A replay that was never started shouldn't carry over to this page
 		replays::session().pending = false;
 
-		auto menu = typeinfo_cast<CCMenu*>(this->getChildByID("play-menu"));
+		auto menu = typeinfo_cast<CCMenu*>(this->getChildByID("left-side-menu"));
 		if (!menu) return true;
-		auto playButton = findPlayButton(menu);
-		if (!playButton) return true;
 
-		bool hasReplay = replays::exists(level);
+		auto button = replays::createButton(level, [this]() { this->onPlay(nullptr); }, BUTTON_SIZE);
+		if (!button) return true;
 
-		auto icon = CCSprite::create("replay-icon.png"_spr);
-		if (!icon) return true;
-		if (!hasReplay) {
-			icon->setColor({95, 95, 95}); // gray: nothing to watch yet
-			icon->setOpacity(200);
-		}
-
-		auto button = CCMenuItemExt::createSpriteExtra(icon, [this, level, hasReplay](CCMenuItemSpriteExtra*) {
-			if (!hasReplay) {
-				FLAlertLayer::create(
-					"No replay yet",
-					"Beat this level to save a replay of your run. You can watch it here afterwards.",
-					"OK"
-				)->show();
-				return;
-			}
-
-			auto loaded = replays::load(level);
-			if (!loaded) return;
-
-			auto& s = replays::session();
-			s.replay = *loaded;
-			s.pending = true;
-			s.startedFromButton = true;
-			this->onPlay(nullptr); // the normal play button does all the loading
-			s.startedFromButton = false;
-		});
-
-		float scale = BUTTON_SIZE / std::max(1.f, icon->getContentSize().width);
-		button->setScale(scale);
-		button->m_baseScale = scale;
-		button->setID("replay-button"_spr);
-		button->setPosition({
-			playButton->getPositionX() + playButton->getContentSize().width * playButton->getScaleX() / 2.f + BUTTON_GAP,
-			playButton->getPositionY()
-		});
 		menu->addChild(button);
+		if (menu->getLayout()) menu->updateLayout();
+		else placeAbove(menu, button);
 
 		return true;
 	}

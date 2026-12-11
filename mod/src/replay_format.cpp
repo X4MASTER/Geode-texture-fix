@@ -1,0 +1,181 @@
+#include "replay_format.hpp"
+#include <algorithm>
+#include <cstdarg>
+#include <cstdio>
+#include <cstring>
+
+namespace replays {
+	namespace {
+		constexpr char MAGIC_V1[4] = {'L', 'R', 'P', '1'}; // first version: no extra information
+		constexpr char MAGIC_V2[4] = {'L', 'R', 'P', '2'};
+		constexpr size_t INPUT_SIZE = 5;                   // frame (4 bytes) and flags (1 byte)
+		constexpr size_t MAX_TEXT = 255;                   // longest name stored
+
+		void put8(std::vector<uint8_t>& out, uint8_t value) {
+			out.push_back(value);
+		}
+
+		void put32(std::vector<uint8_t>& out, uint32_t value) {
+			for (int i = 0; i < 4; i++) out.push_back(static_cast<uint8_t>((value >> (8 * i)) & 0xFF));
+		}
+
+		void putText(std::vector<uint8_t>& out, std::string const& text) {
+			size_t length = std::min(text.size(), MAX_TEXT);
+			put8(out, static_cast<uint8_t>(length));
+			out.insert(out.end(), text.begin(), text.begin() + static_cast<std::ptrdiff_t>(length));
+		}
+
+		// bit 0: pressed, bit 1: player 1, bits 2-3: button
+		uint8_t packFlags(Input const& input) {
+			return static_cast<uint8_t>((input.down ? 1 : 0) | (input.player1 ? 2 : 0) | ((input.button & 3) << 2));
+		}
+
+		// Reads from a byte list and remembers if it ever ran out of data
+		class Reader {
+		public:
+			explicit Reader(std::vector<uint8_t> const& bytes) : m_bytes(bytes) {}
+
+			bool ok() const { return m_ok; }
+			size_t remaining() const { return m_bytes.size() - m_pos; }
+
+			void skip(size_t count) {
+				if (count > remaining()) { m_ok = false; return; }
+				m_pos += count;
+			}
+
+			uint8_t u8() {
+				if (remaining() < 1) { m_ok = false; return 0; }
+				return m_bytes[m_pos++];
+			}
+
+			uint32_t u32() {
+				if (remaining() < 4) { m_ok = false; return 0; }
+				uint32_t value = 0;
+				for (int i = 0; i < 4; i++) value |= static_cast<uint32_t>(m_bytes[m_pos + i]) << (8 * i);
+				m_pos += 4;
+				return value;
+			}
+
+			std::string text() {
+				size_t length = u8();
+				if (remaining() < length) { m_ok = false; return {}; }
+				std::string out(m_bytes.begin() + static_cast<std::ptrdiff_t>(m_pos),
+				                m_bytes.begin() + static_cast<std::ptrdiff_t>(m_pos + length));
+				m_pos += length;
+				return out;
+			}
+
+		private:
+			std::vector<uint8_t> const& m_bytes;
+			size_t m_pos = 0;
+			bool m_ok = true;
+		};
+	}
+
+	size_t Replay::pressCount() const {
+		return static_cast<size_t>(std::count_if(inputs.begin(), inputs.end(), [](Input const& i) { return i.down; }));
+	}
+
+	std::vector<uint8_t> encode(Replay const& replay) {
+		std::vector<uint8_t> out;
+		out.reserve(32 + replay.inputs.size() * INPUT_SIZE);
+
+		out.insert(out.end(), MAGIC_V2, MAGIC_V2 + 4);
+		put32(out, replay.levelVersion);
+		put32(out, replay.totalSteps);
+		put32(out, static_cast<uint32_t>(replay.savedAt & 0xFFFFFFFFu));
+		put32(out, static_cast<uint32_t>(replay.savedAt >> 32));
+		putText(out, replay.gameVersion);
+		putText(out, replay.levelName);
+
+		put32(out, static_cast<uint32_t>(replay.inputs.size()));
+		for (auto const& input : replay.inputs) {
+			put32(out, input.frame);
+			put8(out, packFlags(input));
+		}
+		return out;
+	}
+
+	std::optional<Replay> decode(std::vector<uint8_t> const& bytes) {
+		if (bytes.size() < 4) return std::nullopt;
+
+		bool isV1 = std::memcmp(bytes.data(), MAGIC_V1, 4) == 0;
+		bool isV2 = std::memcmp(bytes.data(), MAGIC_V2, 4) == 0;
+		if (!isV1 && !isV2) return std::nullopt;
+
+		Reader reader(bytes);
+		reader.skip(4);
+
+		Replay replay;
+		replay.fileSize = bytes.size();
+
+		if (isV2) {
+			replay.formatVersion = 2;
+			replay.levelVersion = reader.u32();
+			replay.totalSteps = reader.u32();
+			uint64_t low = reader.u32();
+			uint64_t high = reader.u32();
+			replay.savedAt = (high << 32) | low;
+			replay.gameVersion = reader.text();
+			replay.levelName = reader.text();
+		} else {
+			replay.formatVersion = 1;
+			replay.levelVersion = reader.u32();
+		}
+
+		uint32_t count = reader.u32();
+		if (!reader.ok()) return std::nullopt;
+		if (count > reader.remaining() / INPUT_SIZE) return std::nullopt;
+		if (reader.remaining() != static_cast<size_t>(count) * INPUT_SIZE) return std::nullopt;
+
+		replay.inputs.reserve(count);
+		uint32_t previous = 0;
+		for (uint32_t i = 0; i < count; i++) {
+			Input input;
+			input.frame = reader.u32();
+			uint8_t flags = reader.u8();
+			input.down = flags & 1;
+			input.player1 = flags & 2;
+			input.button = (flags >> 2) & 3;
+
+			// Playback relies on the inputs being in order
+			if (input.frame < previous) return std::nullopt;
+			previous = input.frame;
+			replay.inputs.push_back(input);
+		}
+		if (!reader.ok()) return std::nullopt;
+
+		// Replays from v1.0.x don't know how long they are: use the last click
+		if (isV1 && !replay.inputs.empty()) replay.totalSteps = replay.inputs.back().frame;
+		return replay;
+	}
+
+	std::string strf(char const* format, ...) {
+		va_list args;
+		va_start(args, format);
+		va_list copy;
+		va_copy(copy, args);
+		int length = std::vsnprintf(nullptr, 0, format, copy);
+		va_end(copy);
+
+		std::string out;
+		if (length > 0) {
+			out.resize(static_cast<size_t>(length));
+			std::vsnprintf(out.data(), static_cast<size_t>(length) + 1, format, args);
+		}
+		va_end(args);
+		return out;
+	}
+
+	std::string formatDuration(double seconds) {
+		if (seconds < 0) seconds = 0;
+		long tenths = static_cast<long>(seconds * 10.0 + 0.5);
+		long hours = tenths / 36000;
+		long minutes = (tenths / 600) % 60;
+		long secs = (tenths / 10) % 60;
+		long tenth = tenths % 10;
+
+		if (hours > 0) return strf("%ld:%02ld:%02ld.%ld", hours, minutes, secs, tenth);
+		return strf("%ld:%02ld.%ld", minutes, secs, tenth);
+	}
+}
