@@ -1,6 +1,5 @@
 #include "replays.hpp"
 #include <cctype>
-#include <filesystem>
 #include <string>
 
 using namespace geode::prelude;
@@ -22,8 +21,13 @@ namespace {
 		return "local-" + clean;
 	}
 
-	std::filesystem::path pathFor(GJGameLevel* level) {
-		return Mod::get()->getSaveDir() / "replays" / (keyFor(level) + ".rpl");
+	// Geode uses its own path type, so these are left as `auto`
+	auto replaysDir() {
+		return Mod::get()->getSaveDir() / "replays";
+	}
+
+	auto pathFor(GJGameLevel* level) {
+		return replaysDir() / (keyFor(level) + ".rpl");
 	}
 
 	void put32(std::vector<uint8_t>& out, uint32_t value) {
@@ -50,11 +54,8 @@ replays::Session& replays::session() {
 std::optional<replays::Replay> replays::load(GJGameLevel* level) {
 	if (!level) return std::nullopt;
 
-	auto path = pathFor(level);
-	std::error_code ec;
-	if (!std::filesystem::exists(path, ec)) return std::nullopt;
-
-	auto result = utils::file::readBinary(path);
+	// A missing file is just an error result, so there is no separate "does it exist" check
+	auto result = utils::file::readBinary(pathFor(level));
 	if (result.isErr()) return std::nullopt;
 	auto const& bytes = result.unwrap();
 
@@ -97,10 +98,11 @@ bool replays::save(GJGameLevel* level, Replay const& replay) {
 		bytes.push_back(packFlags(input));
 	}
 
-	auto path = pathFor(level);
-	std::error_code ec;
-	std::filesystem::create_directories(path.parent_path(), ec);
-	return utils::file::writeBinary(path, bytes).isOk();
+	// Make sure the replays folder exists (it's fine if it already does)
+	auto folder = utils::file::createDirectoryAll(replaysDir());
+	(void)folder;
+
+	return utils::file::writeBinary(pathFor(level), bytes).isOk();
 }
 
 bool replays::exists(GJGameLevel* level) {
