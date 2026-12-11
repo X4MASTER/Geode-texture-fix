@@ -1,16 +1,20 @@
-# Misc Textures Fix
+# Level Replays
 
-Geometry Dash and Geode have a few small visual bugs that never got fixed. This mod fixes some of them.
+Beat a level and the mod saves a replay of your clicks. Open the level's page afterwards and tap the replay button next to Play to watch yourself beat it again.
 
-## What it fixes
+## How it works
 
-- **Menu Music label:** it's no longer split over two lines in the settings menu.
-- **Pressed buttons:** when you hold a button down it grows, and it used to slide underneath the button next to it (Options and Parental, for example). Now it stays on top, in every menu.
-- **Loading circles:** the spinning circles in Geode, like the ones on the mod cards, stop freezing after you switch tabs.
-- **Loading circle on errors:** the game's loading circle no longer keeps spinning on top of messages like "No Internet connection!" (The Safe, for example).
-- **Textures button:** if you use Texture Loader, its big Textures button no longer wrecks the settings menu. You get three small dots under Parental instead. Tap them to swap Parental for a purple Textures button. This is off on PC and when High Graphics on Mobile is installed.
+- Beat a level in normal mode and a replay is saved automatically. You'll see a small "Replay saved" message.
+- On the level page, the replay button sits next to Play. It's gray while the level has no replay.
+- Tap it and the level plays itself, using the clicks from the run where you beat it.
+- When the replay ends you go back to the level page. It doesn't count as a new completion.
 
-Every fix has its own switch in the mod settings, so turn off whatever you don't want.
+## Good to know
+
+- Practice mode and testing don't save replays.
+- If the level gets updated, its old replay stops working.
+- A replay can go wrong if the game runs differently from when you recorded it, for example after a game update or if you change the TPS.
+- The replay always starts from the beginning of the level.
 
 ## Links
 
@@ -19,4 +23,4 @@ Every fix has its own switch in the mod settings, so turn off whatever you don't
 
 ## Heads up
 
-This mod was made with the help of AI, so bugs are possible. If something breaks, turn the fix off in the settings and report it on GitHub.
+This mod was made with the help of AI, so bugs are possible. If something breaks, report it on GitHub or Discord.

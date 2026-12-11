@@ -65,7 +65,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.ver.outputs.version }}-build.${{ github.run_number }}
-          name: Misc Textures Fix ${{ steps.ver.outputs.version }} (build ${{ github.run_number }})
+          name: Level Replays ${{ steps.ver.outputs.version }} (build ${{ github.run_number }})
           body_path: release-notes.md
           target_commitish: ${{ github.sha }}
           files: ${{ steps.build.outputs.build-output }}/*.geode

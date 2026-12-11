@@ -6,52 +6,34 @@
 		"mac": "*",
 		"ios": "*"
 	},
-	"id": "x4master.misc-texture-fix",
-	"name": "Misc Textures Fix",
-	"version": "v1.5.0",
+	"id": "x4master.level-replays",
+	"name": "Level Replays",
+	"version": "v1.0.0",
 	"developer": "X4MASTER",
-	"description": "Small fixes for annoying visual bugs in Geometry Dash and Geode.",
-	"settings": {
-		"fix-menu-music-label": {
-			"type": "bool",
-			"default": true,
-			"name": "Menu Music label",
-			"description": "Puts \"Menu Music\" on one line in the settings menu instead of splitting it in two. Takes effect the next time you open settings."
-		},
-		"fix-pressed-buttons": {
-			"type": "bool",
-			"default": true,
-			"name": "Pressed buttons",
-			"description": "Stops a button from sliding under its neighbours while you hold it down, like Options and Parental in the settings menu. Works in every menu."
-		},
-		"fix-loading-spinners": {
-			"type": "bool",
-			"default": true,
-			"name": "Loading circles",
-			"description": "Gets stuck loading circles spinning again, like the ones on the mod cards in the Geode browser after you switch tabs."
-		},
-		"fix-error-loading-circle": {
-			"type": "bool",
-			"default": true,
-			"name": "Loading circle on errors",
-			"description": "Hides the loading circle that keeps spinning on top of messages like \"No Internet connection!\" (for example in The Safe), so you can read them."
-		},
-		"textures-button-swap": {
-			"type": "bool",
-			"default": true,
-			"name": "Textures button",
-			"description": "Texture Loader's Textures button messes up the settings menu. This hides it and puts three small dots under Parental instead. Tap them to swap Parental for a purple Textures button, tap again to swap back. Needs Texture Loader. Not used on PC, or if High Graphics on Mobile is installed. Takes effect the next time you open settings."
-		}
-	},
-	"dependencies": {
-		"geode.texture-loader": {
-			"version": ">=v1.8.0",
-			"importance": "suggested"
-		}
-	},
+	"description": "Saves a replay when you beat a level, so you can watch it again.",
 	"links": {
 		"source": "https://github.com/X4MASTER/Geode-texture-fix",
 		"homepage": "https://github.com/X4MASTER/Geode-texture-fix",
 		"community": "https://discord.gg/88MY4XtsWg"
+	},
+	"dependencies": {
+		"geode.node-ids": {
+			"version": ">=v1.0.0",
+			"importance": "required"
+		}
+	},
+	"settings": {
+		"save-replays": {
+			"type": "bool",
+			"default": true,
+			"name": "Save replays",
+			"description": "Saves a replay of your clicks every time you beat a level in normal mode. Practice mode and testing don't count."
+		},
+		"overwrite-replays": {
+			"type": "bool",
+			"default": true,
+			"name": "Replace old replays",
+			"description": "When you beat a level that already has a replay, replace it with the new one. Turn this off to keep your first replay."
+		}
 	}
 }

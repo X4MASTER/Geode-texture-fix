@@ -1,21 +1,17 @@
 > [!WARNING]
 > This mod was made with the help of AI (Claude by Anthropic). Expect bugs and use it at your own risk.
 
-<p align="center"><img src="mod/logo.png" width="128" alt="Misc Textures Fix logo"></p>
+<p align="center"><img src="mod/logo.png" width="128" alt="Level Replays logo"></p>
 
-# Misc Textures Fix
+# Level Replays
 
-A [Geode](https://geode-sdk.org) mod for Geometry Dash. Geometry Dash and Geode have a few small visual bugs that never got fixed, and this mod fixes some of them.
+A [Geode](https://geode-sdk.org) mod for Geometry Dash. Beat a level and your clicks are saved as a replay. Open the level page and tap the replay button next to Play to watch yourself beat it again. The button is gray if the level has no replay yet.
 
-## What it fixes
+## Good to know
 
-- **Menu Music label:** it's no longer split over two lines in the settings menu.
-- **Pressed buttons:** a button you hold down no longer slides underneath the one next to it, in every menu.
-- **Loading circles:** Geode's spinning circles stop freezing after you switch tabs.
-- **Loading circle on errors:** the game's loading circle no longer keeps spinning on top of messages like "No Internet connection!" (The Safe, for example).
-- **Textures button:** if you use Texture Loader, its big Textures button no longer wrecks the settings menu. Three small dots under Parental swap it for a purple Textures button. This is off on PC and when High Graphics on Mobile is installed.
-
-Every fix has its own switch in the mod settings.
+- Practice mode and testing don't save replays.
+- A replay stops working if the level is updated.
+- A replay can go wrong if the game runs differently from when you recorded it (game update, different TPS).
 
 ## Links
 
