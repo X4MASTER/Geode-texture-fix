@@ -12,10 +12,10 @@ using namespace geode::prelude;
 // ---------------------------------------------------------------------------
 
 class $modify(ReplayBaseLayer, GJBaseGameLayer) {
-	void processCommands(float dt) {
+	void processCommands(float dt, bool isHalfTick, bool isLastTick) {
 		// Only inside a level (not the editor)
 		if (!PlayLayer::get()) {
-			GJBaseGameLayer::processCommands(dt);
+			GJBaseGameLayer::processCommands(dt, isHalfTick, isLastTick);
 			return;
 		}
 
@@ -32,7 +32,10 @@ class $modify(ReplayBaseLayer, GJBaseGameLayer) {
 			}
 		}
 
-		GJBaseGameLayer::processCommands(dt);
+		GJBaseGameLayer::processCommands(dt, isHalfTick, isLastTick);
+
+		// Every call counts as one step. Recording and watching see the same calls in the same
+		// order, so a button pressed on call N while recording is pressed on call N while watching.
 		s.frame++;
 	}
 
@@ -58,7 +61,7 @@ class $modify(ReplayBaseLayer, GJBaseGameLayer) {
 };
 
 class $modify(ReplayPlayLayer, PlayLayer) {
-	bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
+	bool init(GJGameLevel* level, bool dontCreateObjects) {
 		auto& s = replays::session();
 
 		// A replay was started from the level page: this level is the one to watch
@@ -69,7 +72,7 @@ class $modify(ReplayPlayLayer, PlayLayer) {
 		s.frame = 0;
 		s.recorded.clear();
 
-		return PlayLayer::init(level, useReplay, dontCreateObjects);
+		return PlayLayer::init(level, dontCreateObjects);
 	}
 
 	// Every new attempt starts from step 0
