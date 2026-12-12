@@ -64,6 +64,8 @@ namespace {
 				replays::strf("Replay saved: %zu clicks, %s", run.pressCount(), replays::formatDuration(run.seconds()).c_str()),
 				NotificationIcon::Success
 			)->show();
+		} else {
+			Notification::create("Failed to save replay", NotificationIcon::Error)->show();
 		}
 	}
 }
@@ -73,7 +75,7 @@ class $modify(ReplayPlayLayer, PlayLayer) {
 		auto& s = replays::session();
 
 		// A menu started a replay a moment ago: this level is the one to watch
-		s.playing = s.takeArmed();
+		s.playing = s.takeArmed(level);
 		s.restartFromStart = false;
 		s.beginAttempt();
 

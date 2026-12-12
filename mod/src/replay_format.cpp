@@ -158,13 +158,15 @@ namespace replays {
 		int length = std::vsnprintf(nullptr, 0, format, copy);
 		va_end(copy);
 
-		std::string out;
 		if (length > 0) {
+			std::string out(static_cast<size_t>(length) + 1, '\0');
+			std::vsnprintf(out.data(), out.size(), format, args);
 			out.resize(static_cast<size_t>(length));
-			std::vsnprintf(out.data(), static_cast<size_t>(length) + 1, format, args);
+			va_end(args);
+			return out;
 		}
 		va_end(args);
-		return out;
+		return {};
 	}
 
 	std::string formatDuration(double seconds) {

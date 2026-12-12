@@ -12,6 +12,10 @@ namespace replays {
 		Replay replay;
 		bool armed = false;              // a replay was started from a menu, and the level is about to open
 		std::chrono::steady_clock::time_point armedAt;
+		int armedLevelID = 0;
+		int armedLevelType = 0;
+		uint32_t armedLevelVersion = 0;
+		std::string armedLevelName;
 		bool playing = false;            // a replay is running in the current level
 		bool injecting = false;          // we are pressing a button ourselves
 		size_t next = 0;                 // index of the next input to press
@@ -28,16 +32,27 @@ namespace replays {
 		uint32_t frame = 0;
 
 		// Called by the menu buttons right before they open the level
-		void arm() {
-			armed = true;
+		void arm(GJGameLevel* level) {
+			armed = level != nullptr;
+			if (!level) return;
+
 			armedAt = std::chrono::steady_clock::now();
+			armedLevelID = level->m_levelID.value();
+			armedLevelType = static_cast<int>(level->m_levelType);
+			armedLevelVersion = static_cast<uint32_t>(level->m_levelVersion);
+			armedLevelName = level->m_levelName.c_str();
 		}
 
-		// Asked by the level when it opens. True only if a menu started a replay a moment ago,
-		// so a replay that failed to start can't hijack a normal play later.
-		bool takeArmed() {
+		// The level consumes only a recent replay request for itself, not another level's.
+		bool takeArmed(GJGameLevel* level) {
 			constexpr auto window = std::chrono::seconds(10);
-			bool valid = armed && std::chrono::steady_clock::now() - armedAt < window;
+			bool valid = armed
+				&& level
+				&& std::chrono::steady_clock::now() - armedAt < window
+				&& level->m_levelID.value() == armedLevelID
+				&& static_cast<int>(level->m_levelType) == armedLevelType
+				&& static_cast<uint32_t>(level->m_levelVersion) == armedLevelVersion
+				&& level->m_levelName.c_str() == armedLevelName;
 			armed = false;
 			return valid;
 		}
