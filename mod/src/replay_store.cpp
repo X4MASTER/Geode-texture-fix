@@ -18,8 +18,12 @@ namespace {
 std::string replays::fileName(GJGameLevel* level) {
 	int id = level->m_levelID.value();
 
-	// Official levels (Stereo Madness and so on) have small IDs of their own
-	if (id > 0 && level->m_levelType == GJLevelType::Local) return "main-" + std::to_string(id) + ".rpl";
+	// Official levels (Stereo Madness and so on) are level type 1. The number is used instead of
+	// the enum name, because the enum's names differ between versions of the game.
+	constexpr int OFFICIAL_LEVEL_TYPE = 1;
+	if (id > 0 && static_cast<int>(level->m_levelType) == OFFICIAL_LEVEL_TYPE) {
+		return "main-" + std::to_string(id) + ".rpl";
+	}
 	if (id > 0) return std::to_string(id) + ".rpl";
 
 	std::string clean;
