@@ -1,18 +1,21 @@
 #include <Geode/modify/PauseLayer.hpp>
+#include <algorithm>
 #include "debug_overlay.hpp"
 #include "session.hpp"
 
 using namespace geode::prelude;
 
 namespace {
-	constexpr float ICON_SIZE = 34.f;
-	constexpr float CORNER_MARGIN = 30.f; // distance from the top right corner of the screen
+	// Used only if the pause menu has no column of buttons on the right to join
+	constexpr float FALLBACK_RIGHT_MARGIN = 35.f;
+	constexpr float FALLBACK_TOP_MARGIN = 137.f;
+	constexpr float COLUMN_SPACING = 34.f;
 
-	// A round button: gray when the debug overlay is off, green when it is on
-	void paintIcon(CCDrawNode* draw, bool on) {
-		draw->clear();
-		draw->drawDot({0.f, 0.f}, ICON_SIZE / 2, {0.04f, 0.04f, 0.04f, 1.f});
-		draw->drawDot({0.f, 0.f}, ICON_SIZE / 2 - 2.f, on ? ccColor4F{0.30f, 0.80f, 0.35f, 1.f} : ccColor4F{0.40f, 0.40f, 0.40f, 1.f});
+	// A round button with "</>" on it
+	CircleButtonSprite* createCircle(CircleBaseColor color) {
+		auto label = CCLabelBMFont::create("</>", "bigFont.fnt");
+		label->setScale(0.4f);
+		return CircleButtonSprite::create(label, color, CircleBaseSize::Small);
 	}
 
 	// The same touch priority as the pause menu's own buttons, or ours would not get taps
@@ -24,6 +27,28 @@ namespace {
 		}
 		return fallback;
 	}
+
+	// Joins a column of buttons: the menu's layout places it, or it goes below the lowest one
+	void addToColumn(CCMenu* menu, CCNode* button) {
+		if (menu->getLayout()) {
+			menu->addChild(button);
+			menu->updateLayout();
+			return;
+		}
+
+		float x = 0.f;
+		float lowest = 0.f;
+		bool first = true;
+		if (auto children = menu->getChildren()) {
+			for (auto child : CCArrayExt<CCNode*>(children)) {
+				if (first) x = child->getPositionX();
+				lowest = first ? child->getPositionY() : std::min(lowest, child->getPositionY());
+				first = false;
+			}
+		}
+		button->setPosition({x, lowest - COLUMN_SPACING});
+		menu->addChild(button);
+	}
 }
 
 // While a replay is playing, the pause menu gets a "</>" button that turns the debug overlay on and off.
@@ -34,26 +59,27 @@ class $modify(ReplayPauseLayer, PauseLayer) {
 		auto& s = replays::session();
 		if (!s.playing) return;
 
-		float half = ICON_SIZE / 2;
+		// Gray when the overlay is off, green when it is on. Both are drawn, one is hidden.
+		auto off = createCircle(CircleBaseColor::Gray);
+		auto on = createCircle(CircleBaseColor::Green);
+		off->setVisible(!s.debug);
+		on->setVisible(s.debug);
 
+		CCSize size = off->getContentSize();
 		auto icon = CCNode::create();
-		icon->setContentSize({ICON_SIZE, ICON_SIZE});
+		icon->setContentSize(size);
+		off->setPosition({size.width / 2, size.height / 2});
+		on->setPosition({size.width / 2, size.height / 2});
+		icon->addChild(off);
+		icon->addChild(on);
 
-		auto draw = CCDrawNode::create();
-		draw->setPosition({half, half});
-		paintIcon(draw, s.debug);
-		icon->addChild(draw);
-
-		auto label = CCLabelBMFont::create("</>", "bigFont.fnt");
-		label->setScale(0.4f);
-		label->setPosition({half, half});
-		icon->addChild(label);
-
-		Ref<CCDrawNode> drawRef = draw;
-		auto button = CCMenuItemExt::createSpriteExtra(icon, [drawRef](CCMenuItemSpriteExtra*) {
+		Ref<CCNode> offRef = off;
+		Ref<CCNode> onRef = on;
+		auto button = CCMenuItemExt::createSpriteExtra(icon, [offRef, onRef](CCMenuItemSpriteExtra*) {
 			auto& session = replays::session();
 			session.debug = !session.debug;
-			paintIcon(drawRef, session.debug);
+			offRef->setVisible(!session.debug);
+			onRef->setVisible(session.debug);
 
 			if (auto layer = PlayLayer::get()) {
 				if (session.debug) replays::overlay::show(layer);
@@ -62,8 +88,15 @@ class $modify(ReplayPauseLayer, PauseLayer) {
 		});
 		button->setID("replay-debug-button"_spr);
 
+		// Best place: the column of round buttons on the right, so it never overlaps another button
+		if (auto column = typeinfo_cast<CCMenu*>(this->getChildByID("right-button-menu"))) {
+			addToColumn(column, button);
+			return;
+		}
+
+		// Otherwise: its own menu, at the free spot under that column
 		auto winSize = CCDirector::get()->getWinSize();
-		button->setPosition({winSize.width - CORNER_MARGIN, winSize.height - CORNER_MARGIN});
+		button->setPosition({winSize.width - FALLBACK_RIGHT_MARGIN, winSize.height - FALLBACK_TOP_MARGIN});
 
 		auto menu = CCMenu::create();
 		menu->setPosition({0.f, 0.f});

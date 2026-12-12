@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.2
+- **Fixed** the </> button being drawn as a gray square. It's now a round button, gray when off and green when on
+- **Fixed** the </> button overlapping another button in the top right corner. It now joins the column of round buttons on the right of the pause menu
+
 ## v1.1.1
 - **Fixed** a crash when opening the pause menu while a replay is playing
 
