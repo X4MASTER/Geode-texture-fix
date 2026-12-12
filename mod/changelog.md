@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.2.3
+- **Fixed** replay buttons on the main levels responding to taps
+
 ## v1.2.2
 - **Fixed** replay loading and saving failures now show an error notification
 - **Fixed** a replay request starting on the wrong level if its original launch failed

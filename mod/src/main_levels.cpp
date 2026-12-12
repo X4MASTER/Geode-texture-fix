@@ -10,6 +10,18 @@ namespace {
 	constexpr float OFFSET_X = 212.f; // from the middle of the screen
 	constexpr float OFFSET_Y = 60.f;
 
+	int menuTouchPriority(CCNode* node, int fallback) {
+		for (auto ancestor = node; ancestor; ancestor = ancestor->getParent()) {
+			if (auto children = ancestor->getChildren()) {
+				for (auto child : CCArrayExt<CCNode*>(children)) {
+					if (child == node) continue;
+					if (auto menu = typeinfo_cast<CCMenu*>(child)) return menu->getTouchPriority();
+				}
+			}
+		}
+		return fallback;
+	}
+
 	// (Re)builds the replay button for the level this page shows.
 	// Pages are reused when you scroll, so the button is rebuilt every time.
 	void refreshButton(LevelPage* page) {
@@ -31,7 +43,13 @@ namespace {
 		menu->setID(menuID);
 		menu->setPosition({0.f, 0.f});
 		menu->addChild(button);
+		int priority = menuTouchPriority(page, menu->getTouchPriority());
 		page->addChild(menu, 10);
+
+		Ref<CCMenu> keepMenu = menu;
+		queueInMainThread([keepMenu, priority]() {
+			if (keepMenu->getParent() && keepMenu->isRunning()) keepMenu->setHandlerPriority(priority);
+		});
 	}
 }
 
