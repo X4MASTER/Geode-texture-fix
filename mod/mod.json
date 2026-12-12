@@ -8,7 +8,7 @@
 	},
 	"id": "x4master.level-replays",
 	"name": "Level Replays",
-	"version": "v1.1.0",
+	"version": "v1.1.1",
 	"developer": "X4MASTER",
 	"description": "Saves a replay when you beat a level, so you can watch it again.",
 	"links": {

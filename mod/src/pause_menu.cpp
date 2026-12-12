@@ -71,6 +71,13 @@ class $modify(ReplayPauseLayer, PauseLayer) {
 
 		int priority = menuTouchPriority(this, menu->getTouchPriority());
 		this->addChild(menu, 100);
-		menu->setHandlerPriority(priority);
+
+		// The pause menu is still being built here, so the menu is not on screen yet and the
+		// touch system doesn't know it. Changing its priority now crashes the game, so it's
+		// done a moment later, once the menu is running.
+		Ref<CCMenu> menuRef = menu;
+		queueInMainThread([menuRef, priority]() {
+			if (menuRef->getParent() && menuRef->isRunning()) menuRef->setHandlerPriority(priority);
+		});
 	}
 };

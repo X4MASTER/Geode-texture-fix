@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.1.1
+- **Fixed** a crash when opening the pause menu while a replay is playing
+
 ## v1.1.0
 - **Added** a </> button to the pause menu while a replay is playing. It turns the debug overlay on and off
 - **Added** the debug overlay: the replay's name, level ID, save date, game version, length, clicks and average clicks per second, plus live numbers (step, time, clicks so far, next input, held buttons)
