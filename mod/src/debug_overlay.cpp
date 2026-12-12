@@ -54,7 +54,8 @@ namespace {
 			for (int button = 0; button < 4; button++) {
 				if (!(held & (1u << (player * 4 + button)))) continue;
 				if (!out.empty()) out += ", ";
-				out += replays::strf("P%d %s", player + 1, buttonName(button));
+				// The game's raw player flag is opposite the P1/P2 labels shown in the overlay.
+				out += replays::strf("P%d %s", 2 - player, buttonName(button));
 			}
 		}
 		return out.empty() ? "nothing" : out;
