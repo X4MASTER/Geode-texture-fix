@@ -10,13 +10,7 @@ namespace {
 	constexpr float FALLBACK_RIGHT_MARGIN = 35.f;
 	constexpr float FALLBACK_TOP_MARGIN = 137.f;
 	constexpr float COLUMN_SPACING = 34.f;
-
-	// A round button with "</>" on it
-	CircleButtonSprite* createCircle(CircleBaseColor color) {
-		auto label = CCLabelBMFont::create("</>", "bigFont.fnt");
-		label->setScale(0.4f);
-		return CircleButtonSprite::create(label, color, CircleBaseSize::Small);
-	}
+	constexpr float DEFAULT_SIZE = 25.f;  // size used if there are no other buttons to match
 
 	// The same touch priority as the pause menu's own buttons, or ours would not get taps
 	int menuTouchPriority(CCNode* layer, int fallback) {
@@ -26,6 +20,16 @@ namespace {
 			}
 		}
 		return fallback;
+	}
+
+	// How big the buttons in this column are, so ours matches them
+	float neighbourSize(CCMenu* column) {
+		if (auto children = column->getChildren()) {
+			for (auto child : CCArrayExt<CCNode*>(children)) {
+				if (typeinfo_cast<CCMenuItem*>(child)) return child->getContentSize().width * child->getScaleX();
+			}
+		}
+		return DEFAULT_SIZE;
 	}
 
 	// Joins a column of buttons: the menu's layout places it, or it goes below the lowest one
@@ -49,6 +53,15 @@ namespace {
 		button->setPosition({x, lowest - COLUMN_SPACING});
 		menu->addChild(button);
 	}
+
+	// A picture centered inside a square of the given size
+	CCSprite* createPicture(char const* file, float size) {
+		auto sprite = CCSprite::create(file);
+		if (!sprite) return nullptr;
+		sprite->setScale(size / std::max(1.f, sprite->getContentSize().width));
+		sprite->setPosition({size / 2, size / 2});
+		return sprite;
+	}
 }
 
 // While a replay is playing, the pause menu gets a "</>" button that turns the debug overlay on and off.
@@ -59,17 +72,18 @@ class $modify(ReplayPauseLayer, PauseLayer) {
 		auto& s = replays::session();
 		if (!s.playing) return;
 
-		// Gray when the overlay is off, green when it is on. Both are drawn, one is hidden.
-		auto off = createCircle(CircleBaseColor::Gray);
-		auto on = createCircle(CircleBaseColor::Green);
+		auto column = typeinfo_cast<CCMenu*>(this->getChildByID("right-button-menu"));
+		float size = column ? neighbourSize(column) : DEFAULT_SIZE;
+
+		// Gray picture when the overlay is off, green when it is on. Both are there, one is hidden.
+		auto off = createPicture("debug-off.png"_spr, size);
+		auto on = createPicture("debug-on.png"_spr, size);
+		if (!off || !on) return;
 		off->setVisible(!s.debug);
 		on->setVisible(s.debug);
 
-		CCSize size = off->getContentSize();
 		auto icon = CCNode::create();
-		icon->setContentSize(size);
-		off->setPosition({size.width / 2, size.height / 2});
-		on->setPosition({size.width / 2, size.height / 2});
+		icon->setContentSize({size, size});
 		icon->addChild(off);
 		icon->addChild(on);
 
@@ -89,7 +103,7 @@ class $modify(ReplayPauseLayer, PauseLayer) {
 		button->setID("replay-debug-button"_spr);
 
 		// Best place: the column of round buttons on the right, so it never overlaps another button
-		if (auto column = typeinfo_cast<CCMenu*>(this->getChildByID("right-button-menu"))) {
+		if (column) {
 			addToColumn(column, button);
 			return;
 		}

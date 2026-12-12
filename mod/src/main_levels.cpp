@@ -1,12 +1,14 @@
 #include <Geode/modify/LevelPage.hpp>
+#include "play_level.hpp"
 #include "replay_button.hpp"
 
 using namespace geode::prelude;
 
 namespace {
 	constexpr float BUTTON_SIZE = 40.f;
-	constexpr float OFFSET_X = 150.f; // from the middle of the screen
-	constexpr float OFFSET_Y = 20.f;
+	// Free space between the level card and the right arrow, level with the middle of the card
+	constexpr float OFFSET_X = 212.f; // from the middle of the screen
+	constexpr float OFFSET_Y = 60.f;
 
 	// (Re)builds the replay button for the level this page shows.
 	// Pages are reused when you scroll, so the button is rebuilt every time.
@@ -14,10 +16,12 @@ namespace {
 		auto const menuID = "replay-menu"_spr;
 		if (auto old = page->getChildByID(menuID)) old->removeFromParent();
 
+		// Pages like "Coming Soon!" have no real level behind them
 		auto level = page->m_level;
-		if (!level) return;
+		if (!level || level->m_levelID.value() <= 0 || level->m_levelName.c_str()[0] == '\0') return;
 
-		auto button = replays::createButton(level, [page]() { page->onPlay(nullptr); }, BUTTON_SIZE);
+		Ref<GJGameLevel> keepLevel = level;
+		auto button = replays::createButton(level, [keepLevel]() { replays::openLevel(keepLevel); }, BUTTON_SIZE);
 		if (!button) return;
 
 		auto winSize = CCDirector::get()->getWinSize();
@@ -42,12 +46,5 @@ class $modify(ReplayLevelPage, LevelPage) {
 	void updateDynamicPage(GJGameLevel* level) {
 		LevelPage::updateDynamicPage(level);
 		refreshButton(this);
-	}
-
-	// If the normal play button is used, it's never a replay
-	void onPlay(CCObject* sender) {
-		auto& s = replays::session();
-		if (!s.startedFromButton) s.pending = false;
-		LevelPage::onPlay(sender);
 	}
 };

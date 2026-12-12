@@ -8,12 +8,16 @@
 	},
 	"id": "x4master.level-replays",
 	"name": "Level Replays",
-	"version": "v1.1.2",
+	"version": "v1.2.1",
 	"developer": "X4MASTER",
 	"description": "Saves a replay when you beat a level, so you can watch it again.",
+	"tags": [
+		"gameplay",
+		"utility",
+		"enhancement"
+	],
 	"links": {
 		"source": "https://github.com/X4MASTER/Geode-texture-fix",
-		"homepage": "https://github.com/X4MASTER/Geode-texture-fix",
 		"community": "https://discord.gg/88MY4XtsWg"
 	},
 	"dependencies": {

@@ -5,7 +5,7 @@
 using namespace geode::prelude;
 
 namespace {
-	constexpr float BUTTON_SIZE = 42.f;   // size of the replay button, in points
+	constexpr float BUTTON_SIZE = 42.f;    // size of the replay button, in points
 	constexpr float BUTTON_SPACING = 52.f; // distance between buttons, if the menu has no layout
 
 	// Menu without an automatic layout: put the button above the top one
@@ -31,9 +31,6 @@ class $modify(ReplayLevelInfo, LevelInfoLayer) {
 	bool init(GJGameLevel* level, bool challenge) {
 		if (!LevelInfoLayer::init(level, challenge)) return false;
 
-		// A replay that was never started shouldn't carry over to this page
-		replays::session().pending = false;
-
 		auto menu = typeinfo_cast<CCMenu*>(this->getChildByID("left-side-menu"));
 		if (!menu) return true;
 
@@ -45,12 +42,5 @@ class $modify(ReplayLevelInfo, LevelInfoLayer) {
 		else placeAbove(menu, button);
 
 		return true;
-	}
-
-	// If the normal play button is used, it's never a replay
-	void onPlay(CCObject* sender) {
-		auto& s = replays::session();
-		if (!s.startedFromButton) s.pending = false;
-		LevelInfoLayer::onPlay(sender);
 	}
 };

@@ -5,7 +5,7 @@ Beat a level and the mod saves a replay of your clicks. Open the level afterward
 ## How it works
 
 - Beat a level in normal mode and a replay is saved automatically. You'll see a small "Replay saved" message. Official levels work too.
-- On a level's page, the replay button is in the column of round buttons on the left. On the official levels, it's next to the level card. It's gray while the level has no replay.
+- On a level's page, the replay button is in the column of round buttons on the left. On the official levels, it's to the right of the level card, and in the Tower it's next to each door's info button. It's gray while the level has no replay.
 - Tap it and the level plays itself, using the clicks from the run where you beat it.
 - When the replay ends you go back to where you started. It doesn't count as a new completion.
 
@@ -16,6 +16,7 @@ While a replay is playing, open the pause menu and tap the **</>** button in the
 ## Good to know
 
 - Practice mode and testing don't save replays.
+- Platformer levels work too. Since they use checkpoints, the replay includes every death and respawn.
 - If the level gets updated, its old replay stops working.
 - If a replay goes out of sync (you die while watching), it stops with a message instead of repeating.
 - A replay can go wrong if the game runs differently from when you recorded it, for example after a game update or if you change the TPS.

@@ -12,6 +12,14 @@ namespace {
 	// are not counted, because the level resets itself while it starts)
 	constexpr uint32_t DESYNC_MIN_STEPS = 60;
 
+	// Platformer levels have checkpoints in normal mode. The names differ between versions.
+	template <class Layer>
+	bool isPlatformer(Layer* layer) {
+		if constexpr (requires { layer->m_isPlatformer; }) return layer->m_isPlatformer;
+		else if constexpr (requires { layer->m_level->isPlatformer(); }) return layer->m_level->isPlatformer();
+		else return false;
+	}
+
 	bool shouldRecord(PlayLayer* layer) {
 		return !replays::session().playing
 			&& replays::enabled("save-replays")
@@ -64,9 +72,9 @@ class $modify(ReplayPlayLayer, PlayLayer) {
 	bool init(GJGameLevel* level, bool dontCreateObjects) {
 		auto& s = replays::session();
 
-		// A replay was started from a level page: this level is the one to watch
-		s.playing = s.pending;
-		s.pending = false;
+		// A menu started a replay a moment ago: this level is the one to watch
+		s.playing = s.takeArmed();
+		s.restartFromStart = false;
 		s.beginAttempt();
 
 		if (!PlayLayer::init(level, dontCreateObjects)) return false;
@@ -76,19 +84,31 @@ class $modify(ReplayPlayLayer, PlayLayer) {
 		return true;
 	}
 
-	// Every new attempt starts from step 0
+	// The "restart" button starts the level over from the very beginning
+	void resetLevelFromStart() {
+		replays::session().restartFromStart = true;
+		PlayLayer::resetLevelFromStart();
+	}
+
 	void resetLevel() {
 		auto& s = replays::session();
+		bool platformer = isPlatformer(this);
+		bool fullRestart = s.restartFromStart;
+		s.restartFromStart = false;
 
-		// Dying during a replay means it went out of sync: stop instead of trying again
-		if (s.playing && s.frame > DESYNC_MIN_STEPS) {
+		// Dying during a replay means it went out of sync: stop instead of trying again.
+		// (Platformer levels respawn at checkpoints, so dying is normal there.)
+		if (s.playing && !platformer && s.frame > DESYNC_MIN_STEPS) {
 			endReplay(this, "Replay stopped: it went out of sync", NotificationIcon::Error);
 			return;
 		}
 
 		PlayLayer::resetLevel();
 
-		s.beginAttempt();
+		// A normal level starts over from step 0 after every death. A platformer respawns at a
+		// checkpoint instead, so its clicks and steps keep adding up from the start of the level:
+		// a replay then repeats every death and respawn exactly as they happened.
+		if (!platformer || fullRestart) s.beginAttempt();
 		s.recording = shouldRecord(this);
 	}
 

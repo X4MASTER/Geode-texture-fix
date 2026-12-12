@@ -1,5 +1,18 @@
 # Changelog
 
+## v1.2.1
+- **Added** tags to the mod
+- **Changed** removed the web link that opened the same GitHub page as the GitHub button
+
+## v1.2.0
+- **Fixed** replays of the official levels not starting. The replay button now opens the level itself
+- **Fixed** platformer levels. Platformers use checkpoints, so every death and respawn is now part of the replay and it plays back exactly like your run
+- **Fixed** the replay button showing on the "Coming Soon!" page, which isn't a level
+- **Fixed** the replay button covering the coins on the official level cards. It's now to the right of the card
+- **Changed** the </> button on the pause menu is now a picture instead of text, centered, and the same size as the buttons next to it
+- **Added** replay buttons in the Tower, next to each door's info button
+- **Changed** a replay that fails to start can no longer turn your next normal play into a replay
+
 ## v1.1.2
 - **Fixed** the </> button being drawn as a gray square. It's now a round button, gray when off and green when on
 - **Fixed** the </> button overlapping another button in the top right corner. It now joins the column of round buttons on the right of the pause menu

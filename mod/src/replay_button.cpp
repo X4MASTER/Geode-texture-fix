@@ -31,10 +31,8 @@ CCMenuItemSpriteExtra* replays::createButton(GJGameLevel* level, std::function<v
 
 		auto& s = replays::session();
 		s.replay = *loaded;
-		s.pending = true;
-		s.startedFromButton = true;
-		play(); // the normal play button does all the loading
-		s.startedFromButton = false;
+		s.arm();
+		play(); // opens the level; the level sees that a replay was armed
 	});
 
 	float scale = size / std::max(1.f, icon->getContentSize().width);
