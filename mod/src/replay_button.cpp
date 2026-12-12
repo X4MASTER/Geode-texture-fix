@@ -1,4 +1,5 @@
 #include "replay_button.hpp"
+#include <Geode/ui/Notification.hpp>
 #include <algorithm>
 
 using namespace geode::prelude;
@@ -27,11 +28,17 @@ CCMenuItemSpriteExtra* replays::createButton(GJGameLevel* level, std::function<v
 		}
 
 		auto loaded = replays::load(keepLevel);
-		if (!loaded) return;
+		if (!loaded) {
+			Notification::create(
+				"Replay could not be loaded",
+				NotificationIcon::Error
+			)->show();
+			return;
+		}
 
 		auto& s = replays::session();
 		s.replay = *loaded;
-		s.arm();
+		s.arm(keepLevel);
 		play(); // opens the level; the level sees that a replay was armed
 	});
 
