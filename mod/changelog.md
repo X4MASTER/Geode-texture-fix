@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.2.2
+- **Fixed** replay loading and saving failures now show an error notification
+- **Fixed** a replay request starting on the wrong level if its original launch failed
+- **Fixed** the debug overlay showing P2 labels for P1 inputs
+
 ## v1.2.1
 - **Added** tags to the mod
 - **Changed** removed the web link that opened the same GitHub page as the GitHub button
