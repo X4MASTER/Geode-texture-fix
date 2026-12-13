@@ -1,26 +1,25 @@
 # Changelog
 
+## v1.2.9
+- **Added** temporary replay-button release, activation, and callback diagnostics to pinpoint where main-level taps stop
+
+## v1.2.8
+- **Added** temporary diagnostics confirming when the main-level replay button is added and pressed, and whether the level opens in replay mode
+
 ## v1.2.7
-- **Added** more temporary on-screen messages to find why official level replays fail
-
-## v1.2.5
-- **Fixed** replays of the official levels not starting. The button now uses the level page's own start step, which also loads the level data
+- **Added** a temporary notification when the replay button callback starts the official level launch path
 
 ## v1.2.6
-- **Added** temporary on-screen messages to find why official level replays fail
-
-## v1.2.6
-- **Added** temporary on-screen messages to find why official level replays fail
+- **Added** a temporary notification showing whether the opened level was recognized as a replay
 
 ## v1.2.5
-- **Fixed** replays of the official levels not starting. The button now uses the level page's own start step, which also loads the level data
+- **Changed** official-level replays to use the page's launch step, which loads the built-in level data
 
 ## v1.2.4
-- **Fixed** main-level replays opening through the game's normal level-launch path so official level data is initialized
+- **Changed** the official-level replay button to call the level page's normal play handler
 
 ## v1.2.3
-- **Fixed** main-level replays opening through the game's normal level-launch path so official level data is initialized
-- **Fixed** replay buttons on the main levels responding to taps
+- **Changed** the main-level replay menu to match the level-selection menu's touch priority
 
 ## v1.2.2
 - **Fixed** replay loading and saving failures now show an error notification
