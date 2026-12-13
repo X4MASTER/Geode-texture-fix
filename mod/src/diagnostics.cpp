@@ -1,3 +1,4 @@
+#include <Geode/modify/CCMenuItemSpriteExtra.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/ui/Notification.hpp>
 #include "session.hpp"
@@ -19,5 +20,18 @@ class $modify(ReplayDiagnostics, PlayLayer) {
 			)->show();
 		});
 		return true;
+	}
+};
+
+// TEMPORARY: shows when the replay button is pressed, to tell "the tap never arrives" apart
+// from "the tap arrives but the level doesn't start".
+class $modify(ReplayButtonDiagnostics, CCMenuItemSpriteExtra) {
+	void selected() {
+		CCMenuItemSpriteExtra::selected();
+
+		static std::string const replayButtonID = "replay-button"_spr;
+		if (this->getID() == replayButtonID) {
+			Notification::create("Replay button: pressed", NotificationIcon::Info, 1.5f)->show();
+		}
 	}
 };

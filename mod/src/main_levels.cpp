@@ -61,6 +61,16 @@ namespace {
 		auto button = replays::createButton(level, [page]() { startOfficialLevel(page); }, BUTTON_SIZE);
 		if (!button) return;
 
+		// Temporary: once per game launch, proves this build is installed and the button was added
+		static bool announced = false;
+		if (!announced) {
+			announced = true;
+			Notification::create(
+				replays::strf("Level Replays %s: main level button added", Mod::get()->getVersion().toVString().c_str()),
+				NotificationIcon::Info, 3.f
+			)->show();
+		}
+
 		auto winSize = CCDirector::get()->getWinSize();
 		button->setPosition({winSize.width / 2 + OFFSET_X, winSize.height / 2 + OFFSET_Y});
 
