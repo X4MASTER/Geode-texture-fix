@@ -78,7 +78,7 @@ namespace replays {
 		}
 
 		void startPlaybackClock() {
-			auto scheduler = CCDirector::get()->getScheduler();
+			auto scheduler = cocos2d::CCDirector::get()->getScheduler();
 			schedulerScale = scheduler->getTimeScale();
 			speedIndex = 1;
 		}
@@ -91,11 +91,11 @@ namespace replays {
 		void cyclePlaybackSpeed() {
 			constexpr float speeds[] = {0.5f, 1.f, 1.5f, 2.f};
 			speedIndex = (speedIndex + 1) % (sizeof(speeds) / sizeof(speeds[0]));
-			CCDirector::get()->getScheduler()->setTimeScale(schedulerScale * speeds[speedIndex]);
+			cocos2d::CCDirector::get()->getScheduler()->setTimeScale(schedulerScale * speeds[speedIndex]);
 		}
 
 		void restorePlaybackClock() {
-			CCDirector::get()->getScheduler()->setTimeScale(schedulerScale);
+			cocos2d::CCDirector::get()->getScheduler()->setTimeScale(schedulerScale);
 			speedIndex = 1;
 		}
 	};
