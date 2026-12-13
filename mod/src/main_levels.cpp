@@ -1,4 +1,5 @@
 #include <Geode/modify/LevelPage.hpp>
+#include "play_level.hpp"
 #include "replay_button.hpp"
 
 using namespace geode::prelude;
@@ -9,16 +10,34 @@ namespace {
 	constexpr float OFFSET_X = 212.f; // from the middle of the screen
 	constexpr float OFFSET_Y = 60.f;
 
-	int menuTouchPriority(CCNode* node, int fallback) {
-		for (auto ancestor = node; ancestor; ancestor = ancestor->getParent()) {
-			if (auto children = ancestor->getChildren()) {
-				for (auto child : CCArrayExt<CCNode*>(children)) {
-					if (child == node) continue;
-					if (auto menu = typeinfo_cast<CCMenu*>(child)) return menu->getTouchPriority();
-				}
-			}
+	// The official levels are not stored in the level object. The game copies the level's data
+	// from its own built-in list into the object just before the level opens.
+	template <class Manager = LocalLevelManager>
+	void loadOfficialLevelData(GJGameLevel* level) {
+		if constexpr (requires { Manager::sharedState()->getMainLevelString(level->m_levelID.value()); }) {
+			level->m_levelString = Manager::sharedState()->getMainLevelString(level->m_levelID.value());
 		}
-		return fallback;
+	}
+
+	// Opens an official level the way the game does when you tap its card. Calling the game's
+	// onPlay with no tap behind it does nothing, and opening the scene ourselves skips the step
+	// that loads the level's data. The page's own last step does both, so it is used when it exists.
+	template <class Page>
+	void startOfficialLevel(Page* page) {
+		auto level = page->m_level;
+		if (!level) return;
+
+		log::info("Level Replays: replay button tapped on official level {} ({})",
+			level->m_levelID.value(), level->m_levelName.c_str());
+
+		if constexpr (requires { page->playStep3(); }) {
+			log::info("Level Replays: starting through the page's own playStep3");
+			page->playStep3();
+		} else {
+			log::info("Level Replays: playStep3 is not available, loading the level data and opening the scene");
+			loadOfficialLevelData(level);
+			replays::openLevel(level);
+		}
 	}
 
 	// (Re)builds the replay button for the level this page shows.
@@ -31,8 +50,7 @@ namespace {
 		auto level = page->m_level;
 		if (!level || level->m_levelID.value() <= 0 || level->m_levelName.c_str()[0] == '\0') return;
 
-		Ref<LevelPage> keepPage = page;
-		auto button = replays::createButton(level, [keepPage]() { keepPage->onPlay(nullptr); }, BUTTON_SIZE);
+		auto button = replays::createButton(level, [page]() { startOfficialLevel(page); }, BUTTON_SIZE);
 		if (!button) return;
 
 		auto winSize = CCDirector::get()->getWinSize();
@@ -42,13 +60,7 @@ namespace {
 		menu->setID(menuID);
 		menu->setPosition({0.f, 0.f});
 		menu->addChild(button);
-		int priority = menuTouchPriority(page, menu->getTouchPriority());
 		page->addChild(menu, 10);
-
-		Ref<CCMenu> keepMenu = menu;
-		queueInMainThread([keepMenu, priority]() {
-			if (keepMenu->getParent() && keepMenu->isRunning()) keepMenu->setHandlerPriority(priority);
-		});
 	}
 }
 

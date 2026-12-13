@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.2.5
+- **Fixed** replays of the official levels not starting. The button now uses the level page's own start step, which also loads the level data
+
 ## v1.2.4
 - **Fixed** main-level replays opening through the game's normal level-launch path so official level data is initialized
 
