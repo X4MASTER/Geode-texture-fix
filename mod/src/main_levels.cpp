@@ -1,4 +1,5 @@
 #include <Geode/modify/LevelPage.hpp>
+#include <Geode/ui/Notification.hpp>
 #include "play_level.hpp"
 #include "replay_button.hpp"
 
@@ -30,10 +31,17 @@ namespace {
 		log::info("Level Replays: replay button tapped on official level {} ({})",
 			level->m_levelID.value(), level->m_levelName.c_str());
 
+		// Temporary on-screen messages, to see which step is reached
+		auto say = [](std::string const& text) {
+			Notification::create(text, NotificationIcon::Info, 2.5f)->show();
+		};
+
 		if constexpr (requires { page->playStep3(); }) {
+			say("Replay 1/2: tapped, starting with playStep3");
 			log::info("Level Replays: starting through the page's own playStep3");
 			page->playStep3();
 		} else {
+			say("Replay 1/2: tapped, playStep3 missing, using fallback");
 			log::info("Level Replays: playStep3 is not available, loading the level data and opening the scene");
 			loadOfficialLevelData(level);
 			replays::openLevel(level);
