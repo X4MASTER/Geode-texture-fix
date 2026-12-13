@@ -18,7 +18,6 @@ namespace replays {
 		std::string armedLevelName;
 		bool playing = false;            // a replay is running in the current level
 		bool injecting = false;          // we are pressing a button ourselves
-		float schedulerScale = 1.f;
 		size_t speedIndex = 1;
 		size_t next = 0;                 // index of the next input to press
 		size_t pressesPlayed = 0;        // presses done so far
@@ -77,9 +76,7 @@ namespace replays {
 			recordingOverflowed = false;
 		}
 
-		void startPlaybackClock() {
-			auto scheduler = cocos2d::CCDirector::get()->getScheduler();
-			schedulerScale = scheduler->getTimeScale();
+		void resetPlaybackSpeed() {
 			speedIndex = 1;
 		}
 
@@ -88,15 +85,14 @@ namespace replays {
 			return speeds[speedIndex];
 		}
 
-		void cyclePlaybackSpeed() {
-			constexpr float speeds[] = {0.5f, 1.f, 1.5f, 2.f};
-			speedIndex = (speedIndex + 1) % (sizeof(speeds) / sizeof(speeds[0]));
-			cocos2d::CCDirector::get()->getScheduler()->setTimeScale(schedulerScale * speeds[speedIndex]);
+		char const* playbackSpeedLabel() const {
+			constexpr char const* labels[] = {"0.5x", "1x", "1.5x", "2x"};
+			return labels[speedIndex];
 		}
 
-		void restorePlaybackClock() {
-			cocos2d::CCDirector::get()->getScheduler()->setTimeScale(schedulerScale);
-			speedIndex = 1;
+		void cyclePlaybackSpeed() {
+			constexpr size_t speedCount = 4;
+			speedIndex = (speedIndex + 1) % speedCount;
 		}
 	};
 

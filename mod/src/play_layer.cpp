@@ -37,7 +37,7 @@ namespace {
 	void endReplay(PlayLayer* layer, char const* message, NotificationIcon icon) {
 		auto& s = replays::session();
 		s.playing = false;
-		s.restorePlaybackClock();
+		s.resetPlaybackSpeed();
 		Notification::create(message, icon)->show();
 		quitLater(layer);
 	}
@@ -115,10 +115,15 @@ class $modify(ReplayPlayLayer, PlayLayer) {
 
 		s.recording = shouldRecord(this);
 		if (s.playing) {
-			s.startPlaybackClock();
+			s.resetPlaybackSpeed();
 			if (s.debug) replays::overlay::show(this);
 		}
 		return true;
+	}
+
+	void update(float dt) {
+		auto& s = replays::session();
+		PlayLayer::update(s.playing ? dt * s.playbackSpeed() : dt);
 	}
 
 	// The "restart" button starts the level over from the very beginning
@@ -145,7 +150,20 @@ class $modify(ReplayPlayLayer, PlayLayer) {
 		// A normal level starts over from step 0 after every death. A platformer respawns at a
 		// checkpoint instead, so its clicks and steps keep adding up from the start of the level:
 		// a replay then repeats every death and respawn exactly as they happened.
-		if (!platformer || fullRestart) s.beginAttempt();
+		if (!platformer || fullRestart) {
+			s.beginAttempt();
+		} else if (s.playing) {
+			// Checkpoint respawns clear the game's pressed-button state. Restore buttons that
+			// were held at death so the replay continues with the same platformer controls.
+			for (bool player1 : {true, false}) {
+				for (uint8_t button = 1; button <= 3; button++) {
+					if ((s.held & replays::heldBit(player1, button)) == 0) continue;
+					s.injecting = true;
+					this->handleButton(true, button, player1);
+					s.injecting = false;
+				}
+			}
+		}
 		s.recording = shouldRecord(this);
 	}
 
@@ -169,7 +187,7 @@ class $modify(ReplayPlayLayer, PlayLayer) {
 
 	void onQuit() {
 		auto& s = replays::session();
-		if (s.playing) s.restorePlaybackClock();
+		if (s.playing) s.resetPlaybackSpeed();
 		s.playing = false;
 		PlayLayer::onQuit();
 	}

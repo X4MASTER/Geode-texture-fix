@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.0.1
+- **Changed** moved the replay library shortcut into the mod settings and removed Tower replay buttons
+- **Fixed** replay speed now scales level updates without changing the global scheduler, and the pause-menu speed labels show the exact values
+- **Fixed** platformer replays restore held controls after checkpoint respawns
+- **Changed** renamed the debug overlay to Replay Info and made its position draggable and persistent
+
 ## v2.0.0
 - **Changed** removed replay buttons and launch hooks from the official main-level cards; saved/online level replays remain supported
 - **Changed** replaced the technical debug panel with a compact replay HUD and removed temporary main-level diagnostics

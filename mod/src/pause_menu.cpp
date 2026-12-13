@@ -56,7 +56,7 @@ namespace {
 
 	CCMenuItemSpriteExtra* createSpeedButton(float size) {
 		auto label = CCLabelBMFont::create(
-			replays::strf("%.1gx", replays::session().playbackSpeed()).c_str(),
+			replays::session().playbackSpeedLabel(),
 			"bigFont.fnt"
 		);
 		if (!label) return nullptr;
@@ -66,7 +66,7 @@ namespace {
 		auto button = CCMenuItemExt::createSpriteExtra(label, [keepLabel](CCMenuItemSpriteExtra*) {
 			auto& session = replays::session();
 			session.cyclePlaybackSpeed();
-			keepLabel->setString(replays::strf("%.1gx", session.playbackSpeed()).c_str());
+			keepLabel->setString(session.playbackSpeedLabel());
 		});
 		button->setID("replay-speed-button"_spr);
 		return button;
