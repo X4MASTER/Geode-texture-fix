@@ -1,6 +1,7 @@
 # Changelog
 
 ## v1.2.3
+- **Fixed** main-level replays opening through the game's normal level-launch path so official level data is initialized
 - **Fixed** replay buttons on the main levels responding to taps
 
 ## v1.2.2
