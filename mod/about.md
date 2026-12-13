@@ -4,19 +4,20 @@ Beat a level and the mod saves a replay of your clicks. Open the level afterward
 
 ## How it works
 
-- Beat a level in normal mode and a replay is saved automatically. You'll see a small "Replay saved" message. Official levels work too.
-- On a level's page, the replay button is in the column of round buttons on the left. On the official levels, it's to the right of the level card, and in the Tower it's next to each door's info button. It's gray while the level has no replay.
+- Beat a saved or online level in normal mode and a replay is saved automatically. You'll see a small "Replay saved" message.
+- On a level's page, the replay button is in the column of round buttons on the left. It's gray while the level has no replay.
 - Tap it and the level plays itself, using the clicks from the run where you beat it.
 - When the replay ends you go back to where you started. It doesn't count as a new completion.
+- Open the mod's settings in Geode to view the replay library or open its folder.
 
 ## Debug mode
 
-While a replay is playing, open the pause menu and tap the **</>** button in the top right corner. An overlay shows the replay's name, level ID, when it was saved, the game version, its length, how many clicks it has and the average clicks per second. Below that are live numbers: the current step and time, clicks so far, the next input and which buttons are held. Tap the button again to turn it off.
+While a replay is playing, open the pause menu and tap the **</>** button in the top right corner. The **Replay Info** panel can be dragged by its title bar; its position is saved. Tap the button again to turn it off.
 
 ## Good to know
 
 - Practice mode and testing don't save replays.
-- Platformer levels work too. Since they use checkpoints, the replay includes every death and respawn.
+- Platformer replays include checkpoint deaths and respawns.
 - If the level gets updated, its old replay stops working.
 - If a replay goes out of sync (you die while watching), it stops with a message instead of repeating.
 - A replay can go wrong if the game runs differently from when you recorded it, for example after a game update or if you change the TPS.

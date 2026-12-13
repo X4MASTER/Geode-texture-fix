@@ -8,7 +8,7 @@
 	},
 	"id": "x4master.level-replays",
 	"name": "Level Replays",
-	"version": "v2.0.0",
+	"version": "v2.0.1",
 	"developer": "X4MASTER",
 	"description": "Record, manage, and replay your runs on online and saved levels.",
 	"tags": [
@@ -49,6 +49,14 @@
 			"default": false,
 			"name": "Only keep faster replays",
 			"description": "Only replace an old replay if the new run is faster. Does nothing if \"Replace old replays\" is off."
+		},
+		"replay-library": {
+			"type": "button",
+			"name": "Replay library",
+			"description": "View saved replays and open the replay folder.",
+			"buttons": {
+				"open": "Open"
+			}
 		}
 	}
 }
