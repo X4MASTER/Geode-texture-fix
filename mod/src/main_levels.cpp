@@ -1,5 +1,4 @@
 #include <Geode/modify/LevelPage.hpp>
-#include "play_level.hpp"
 #include "replay_button.hpp"
 
 using namespace geode::prelude;
@@ -32,8 +31,8 @@ namespace {
 		auto level = page->m_level;
 		if (!level || level->m_levelID.value() <= 0 || level->m_levelName.c_str()[0] == '\0') return;
 
-		Ref<GJGameLevel> keepLevel = level;
-		auto button = replays::createButton(level, [keepLevel]() { replays::openLevel(keepLevel); }, BUTTON_SIZE);
+		Ref<LevelPage> keepPage = page;
+		auto button = replays::createButton(level, [keepPage]() { keepPage->onPlay(nullptr); }, BUTTON_SIZE);
 		if (!button) return;
 
 		auto winSize = CCDirector::get()->getWinSize();
