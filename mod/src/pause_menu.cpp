@@ -54,6 +54,24 @@ namespace {
 		menu->addChild(button);
 	}
 
+	CCMenuItemSpriteExtra* createSpeedButton(float size) {
+		auto label = CCLabelBMFont::create(
+			replays::strf("%.1gx", replays::session().playbackSpeed()).c_str(),
+			"bigFont.fnt"
+		);
+		if (!label) return nullptr;
+		label->setScale(size / std::max(1.f, label->getContentSize().height));
+
+		Ref<CCLabelBMFont> keepLabel = label;
+		auto button = CCMenuItemExt::createSpriteExtra(label, [keepLabel](CCMenuItemSpriteExtra*) {
+			auto& session = replays::session();
+			session.cyclePlaybackSpeed();
+			keepLabel->setString(replays::strf("%.1gx", session.playbackSpeed()).c_str());
+		});
+		button->setID("replay-speed-button"_spr);
+		return button;
+	}
+
 	// A picture centered inside a square of the given size
 	CCSprite* createPicture(char const* file, float size) {
 		auto sprite = CCSprite::create(file);
@@ -74,6 +92,7 @@ class $modify(ReplayPauseLayer, PauseLayer) {
 
 		auto column = typeinfo_cast<CCMenu*>(this->getChildByID("right-button-menu"));
 		float size = column ? neighbourSize(column) : DEFAULT_SIZE;
+		auto speedButton = createSpeedButton(size);
 
 		// Gray picture when the overlay is off, green when it is on. Both are there, one is hidden.
 		auto off = createPicture("debug-off.png"_spr, size);
@@ -105,16 +124,24 @@ class $modify(ReplayPauseLayer, PauseLayer) {
 		// Best place: the column of round buttons on the right, so it never overlaps another button
 		if (column) {
 			addToColumn(column, button);
+			if (speedButton) addToColumn(column, speedButton);
 			return;
 		}
 
 		// Otherwise: its own menu, at the free spot under that column
 		auto winSize = CCDirector::get()->getWinSize();
 		button->setPosition({winSize.width - FALLBACK_RIGHT_MARGIN, winSize.height - FALLBACK_TOP_MARGIN});
+		if (speedButton) {
+			speedButton->setPosition({
+				winSize.width - FALLBACK_RIGHT_MARGIN,
+				winSize.height - FALLBACK_TOP_MARGIN - COLUMN_SPACING
+			});
+		}
 
 		auto menu = CCMenu::create();
 		menu->setPosition({0.f, 0.f});
 		menu->addChild(button);
+		if (speedButton) menu->addChild(speedButton);
 
 		int priority = menuTouchPriority(this, menu->getTouchPriority());
 		this->addChild(menu, 100);

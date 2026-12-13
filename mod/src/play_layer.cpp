@@ -35,7 +35,9 @@ namespace {
 	}
 
 	void endReplay(PlayLayer* layer, char const* message, NotificationIcon icon) {
-		replays::session().playing = false;
+		auto& s = replays::session();
+		s.playing = false;
+		s.restorePlaybackClock();
 		Notification::create(message, icon)->show();
 		quitLater(layer);
 	}
@@ -44,8 +46,14 @@ namespace {
 	void saveRun(PlayLayer* layer) {
 		auto& s = replays::session();
 		auto level = layer->m_level;
+		if (s.recordingOverflowed) {
+			Notification::create("Replay not saved: this run exceeded the input limit", NotificationIcon::Error)->show();
+			return;
+		}
 
 		replays::Replay run;
+		run.levelID = level->m_levelID.value();
+		run.levelType = static_cast<int32_t>(level->m_levelType);
 		run.levelVersion = static_cast<uint32_t>(level->m_levelVersion);
 		run.levelName = level->m_levelName.c_str();
 		run.gameVersion = Loader::get()->getGameVersion();
@@ -53,15 +61,35 @@ namespace {
 		run.totalSteps = s.frame;
 		run.inputs = s.recorded;
 
-		if (auto old = replays::load(level)) {
-			if (!replays::enabled("overwrite-replays")) return;
-			bool notFaster = old->totalSteps > 0 && run.totalSteps >= old->totalSteps;
-			if (replays::enabled("only-keep-faster") && notFaster) return;
+		auto previous = replays::load(level);
+		if (previous) {
+			if (!replays::enabled("overwrite-replays")) {
+				Notification::create("Replay not replaced: keeping the saved run", NotificationIcon::Info)->show();
+				return;
+			}
+			bool notFaster = previous->totalSteps > 0 && run.totalSteps >= previous->totalSteps;
+			if (replays::enabled("only-keep-faster") && notFaster) {
+				Notification::create("Replay not replaced: the saved run is faster", NotificationIcon::Info)->show();
+				return;
+			}
 		}
 
 		if (replays::save(level, run)) {
+			std::string message;
+			if (previous && previous->totalSteps > 0) {
+				auto clickDelta = static_cast<long long>(run.pressCount())
+					- static_cast<long long>(previous->pressCount());
+				message = replays::strf(
+					"Replay saved: %s, %zu clicks (%+.1fs, %+lld clicks)",
+					replays::formatDuration(run.seconds()).c_str(), run.pressCount(),
+					run.seconds() - previous->seconds(), clickDelta
+				);
+			} else {
+				message = replays::strf("Replay saved: %zu clicks, %s",
+					run.pressCount(), replays::formatDuration(run.seconds()).c_str());
+			}
 			Notification::create(
-				replays::strf("Replay saved: %zu clicks, %s", run.pressCount(), replays::formatDuration(run.seconds()).c_str()),
+				message,
 				NotificationIcon::Success
 			)->show();
 		} else {
@@ -79,10 +107,17 @@ class $modify(ReplayPlayLayer, PlayLayer) {
 		s.restartFromStart = false;
 		s.beginAttempt();
 
-		if (!PlayLayer::init(level, dontCreateObjects)) return false;
+		if (!PlayLayer::init(level, dontCreateObjects)) {
+			s.playing = false;
+			s.recording = false;
+			return false;
+		}
 
 		s.recording = shouldRecord(this);
-		if (s.playing && s.debug) replays::overlay::show(this);
+		if (s.playing) {
+			s.startPlaybackClock();
+			if (s.debug) replays::overlay::show(this);
+		}
 		return true;
 	}
 
@@ -133,7 +168,9 @@ class $modify(ReplayPlayLayer, PlayLayer) {
 	}
 
 	void onQuit() {
-		replays::session().playing = false;
+		auto& s = replays::session();
+		if (s.playing) s.restorePlaybackClock();
+		s.playing = false;
 		PlayLayer::onQuit();
 	}
 };

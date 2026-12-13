@@ -1,6 +1,9 @@
 #include <Geode/modify/LevelInfoLayer.hpp>
+#include <Geode/ui/Notification.hpp>
+#include <Geode/ui/Popup.hpp>
 #include <algorithm>
 #include "replay_button.hpp"
+#include "replay_store.hpp"
 
 using namespace geode::prelude;
 
@@ -23,6 +26,21 @@ namespace {
 		}
 		button->setPosition({x, top + BUTTON_SPACING});
 	}
+
+	void showReplayLibrary() {
+		auto summary = replays::librarySummary();
+		createQuickPopup(
+			"Replay Library",
+			summary,
+			"Close",
+			"Open folder",
+			[](FLAlertLayer*, bool openFolder) {
+				if (openFolder && !replays::openReplayFolder()) {
+					Notification::create("Could not open the replay folder", NotificationIcon::Error)->show();
+				}
+			}
+		);
+	}
 }
 
 // Level page of an online or saved level. The replay button goes in the column of round
@@ -40,6 +58,17 @@ class $modify(ReplayLevelInfo, LevelInfoLayer) {
 		menu->addChild(button);
 		if (menu->getLayout()) menu->updateLayout();
 		else placeAbove(menu, button);
+
+		auto label = CCLabelBMFont::create("LIB", "bigFont.fnt");
+		if (!label) return true;
+		label->setScale(0.55f);
+		auto libraryButton = CCMenuItemExt::createSpriteExtra(label, [](CCMenuItemSpriteExtra*) {
+			showReplayLibrary();
+		});
+		libraryButton->setID("replay-library-button"_spr);
+		menu->addChild(libraryButton);
+		if (menu->getLayout()) menu->updateLayout();
+		else placeAbove(menu, libraryButton);
 
 		return true;
 	}

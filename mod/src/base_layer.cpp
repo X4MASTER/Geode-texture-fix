@@ -53,12 +53,16 @@ class $modify(ReplayBaseLayer, GJBaseGameLayer) {
 			if (s.playing && !s.injecting) return;
 
 			if (s.recording && !s.playing) {
-				replays::Input input;
-				input.frame = s.frame;
-				input.down = down;
-				input.player1 = isPlayer1;
-				input.button = static_cast<uint8_t>(button);
-				s.recorded.push_back(input);
+				if (s.recorded.size() >= replays::MAX_REPLAY_INPUTS) {
+					s.recordingOverflowed = true;
+				} else {
+					replays::Input input;
+					input.frame = s.frame;
+					input.down = down;
+					input.player1 = isPlayer1;
+					input.button = static_cast<uint8_t>(button);
+					s.recorded.push_back(input);
+				}
 			}
 		}
 

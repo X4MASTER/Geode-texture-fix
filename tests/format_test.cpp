@@ -17,6 +17,8 @@ static int failures = 0;
 
 static replays::Replay sample() {
 	replays::Replay replay;
+	replay.levelID = 74482;
+	replay.levelType = 2;
 	replay.levelVersion = 3;
 	replay.levelName = "Crazy";
 	replay.gameVersion = "2.2081";
@@ -40,8 +42,10 @@ static void testRoundTrip() {
 
 	CHECK(decoded.has_value());
 	if (!decoded) return;
-	CHECK(decoded->formatVersion == 2);
+	CHECK(decoded->formatVersion == 3);
 	CHECK(decoded->fileSize == bytes.size());
+	CHECK(decoded->levelID == 74482);
+	CHECK(decoded->levelType == 2);
 	CHECK(decoded->levelVersion == 3);
 	CHECK(decoded->levelName == "Crazy");
 	CHECK(decoded->gameVersion == "2.2081");
@@ -55,6 +59,27 @@ static void testRoundTrip() {
 		CHECK(decoded->inputs[i].button == original.inputs[i].button);
 	}
 	CHECK(decoded->pressCount() == 3);
+}
+
+static void testVersionTwoFiles() {
+	std::vector<uint8_t> bytes = {
+		'L', 'R', 'P', '2',
+		3, 0, 0, 0,                 // level version
+		20, 0, 0, 0,                // total steps
+		0, 0, 0, 0, 0, 0, 0, 0,    // saved time
+		0,                          // game version length
+		0,                          // level name length
+		0, 0, 0, 0,                 // input count
+	};
+	auto decoded = replays::decode(bytes);
+	CHECK(decoded.has_value());
+	if (decoded) {
+		CHECK(decoded->formatVersion == 2);
+		CHECK(decoded->levelVersion == 3);
+		CHECK(decoded->totalSteps == 20);
+		CHECK(decoded->levelID == 0);
+		CHECK(decoded->levelType == 0);
+	}
 }
 
 static void testEmptyReplay() {
@@ -133,6 +158,28 @@ static void testOutOfOrderInputsAreRejected() {
 	CHECK(!replays::decode(replays::encode(replay)).has_value());
 }
 
+static void testInvalidInputFlagsAndFramesAreRejected() {
+	replays::Replay replay;
+	replay.totalSteps = 10;
+	replay.inputs = {{11, true, true, 1}};
+	CHECK(!replays::decode(replays::encode(replay)).has_value());
+
+	replay.inputs = {{10, true, true, 1}};
+	auto bytes = replays::encode(replay);
+	bytes.back() |= 0x80;
+	CHECK(!replays::decode(bytes).has_value());
+}
+
+static void testExcessiveInputCountIsRejected() {
+	auto bytes = replays::encode(replays::Replay{});
+	constexpr uint32_t excessiveCount = 2'000'001;
+	bytes[30] = static_cast<uint8_t>(excessiveCount & 0xFF);
+	bytes[31] = static_cast<uint8_t>((excessiveCount >> 8) & 0xFF);
+	bytes[32] = static_cast<uint8_t>((excessiveCount >> 16) & 0xFF);
+	bytes[33] = static_cast<uint8_t>((excessiveCount >> 24) & 0xFF);
+	CHECK(!replays::decode(bytes).has_value());
+}
+
 static void testDurations() {
 	CHECK(replays::formatDuration(0) == "0:00.0");
 	CHECK(replays::formatDuration(4.0) == "0:04.0");
@@ -148,9 +195,12 @@ int main() {
 	testRoundTrip();
 	testEmptyReplay();
 	testLongNamesAreCut();
+	testVersionTwoFiles();
 	testVersionOneFiles();
 	testBrokenFilesAreRejected();
 	testOutOfOrderInputsAreRejected();
+	testInvalidInputFlagsAndFramesAreRejected();
+	testExcessiveInputCountIsRejected();
 	testDurations();
 
 	if (failures == 0) std::printf("All tests passed\n");

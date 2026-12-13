@@ -8,6 +8,7 @@ namespace replays {
 	namespace {
 		constexpr char MAGIC_V1[4] = {'L', 'R', 'P', '1'}; // first version: no extra information
 		constexpr char MAGIC_V2[4] = {'L', 'R', 'P', '2'};
+		constexpr char MAGIC_V3[4] = {'L', 'R', 'P', '3'};
 		constexpr size_t INPUT_SIZE = 5;                   // frame (4 bytes) and flags (1 byte)
 		constexpr size_t MAX_TEXT = 255;                   // longest name stored
 
@@ -80,7 +81,9 @@ namespace replays {
 		std::vector<uint8_t> out;
 		out.reserve(32 + replay.inputs.size() * INPUT_SIZE);
 
-		out.insert(out.end(), MAGIC_V2, MAGIC_V2 + 4);
+		out.insert(out.end(), MAGIC_V3, MAGIC_V3 + 4);
+		put32(out, static_cast<uint32_t>(replay.levelID));
+		put32(out, static_cast<uint32_t>(replay.levelType));
 		put32(out, replay.levelVersion);
 		put32(out, replay.totalSteps);
 		put32(out, static_cast<uint32_t>(replay.savedAt & 0xFFFFFFFFu));
@@ -101,7 +104,8 @@ namespace replays {
 
 		bool isV1 = std::memcmp(bytes.data(), MAGIC_V1, 4) == 0;
 		bool isV2 = std::memcmp(bytes.data(), MAGIC_V2, 4) == 0;
-		if (!isV1 && !isV2) return std::nullopt;
+		bool isV3 = std::memcmp(bytes.data(), MAGIC_V3, 4) == 0;
+		if (!isV1 && !isV2 && !isV3) return std::nullopt;
 
 		Reader reader(bytes);
 		reader.skip(4);
@@ -109,7 +113,18 @@ namespace replays {
 		Replay replay;
 		replay.fileSize = bytes.size();
 
-		if (isV2) {
+		if (isV3) {
+			replay.formatVersion = 3;
+			replay.levelID = static_cast<int32_t>(reader.u32());
+			replay.levelType = static_cast<int32_t>(reader.u32());
+			replay.levelVersion = reader.u32();
+			replay.totalSteps = reader.u32();
+			uint64_t low = reader.u32();
+			uint64_t high = reader.u32();
+			replay.savedAt = (high << 32) | low;
+			replay.gameVersion = reader.text();
+			replay.levelName = reader.text();
+		} else if (isV2) {
 			replay.formatVersion = 2;
 			replay.levelVersion = reader.u32();
 			replay.totalSteps = reader.u32();
@@ -125,6 +140,7 @@ namespace replays {
 
 		uint32_t count = reader.u32();
 		if (!reader.ok()) return std::nullopt;
+		if (count > MAX_REPLAY_INPUTS) return std::nullopt;
 		if (count > reader.remaining() / INPUT_SIZE) return std::nullopt;
 		if (reader.remaining() != static_cast<size_t>(count) * INPUT_SIZE) return std::nullopt;
 
@@ -134,12 +150,14 @@ namespace replays {
 			Input input;
 			input.frame = reader.u32();
 			uint8_t flags = reader.u8();
+			if (flags & 0xF0) return std::nullopt;
 			input.down = flags & 1;
 			input.player1 = flags & 2;
 			input.button = (flags >> 2) & 3;
 
 			// Playback relies on the inputs being in order
 			if (input.frame < previous) return std::nullopt;
+			if (!isV1 && replay.totalSteps > 0 && input.frame > replay.totalSteps) return std::nullopt;
 			previous = input.frame;
 			replay.inputs.push_back(input);
 		}
