@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.2.6
+- **Added** temporary on-screen messages to find why official level replays fail
+
 ## v1.2.5
 - **Fixed** replays of the official levels not starting. The button now uses the level page's own start step, which also loads the level data
 
