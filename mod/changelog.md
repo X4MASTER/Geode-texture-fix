@@ -1,5 +1,16 @@
 # Changelog
 
+## v2.0.0
+- **Changed** removed replay buttons and launch hooks from the official main-level cards; saved/online level replays remain supported
+- **Changed** replaced the technical debug panel with a compact replay HUD and removed temporary main-level diagnostics
+- **Added** a replay library summary and a shortcut to its storage folder
+- **Added** level identity to the replay format so renamed replay files remain playable
+- **Added** 0.5x, 1x, 1.5x, and 2x replay playback speeds in the pause menu
+- **Added** time and click comparisons when a new replay replaces a saved run
+- **Fixed** distinct local-level names that normalize to the same filename no longer overwrite each other's replay
+- **Fixed** malformed replay files with unsupported flags, out-of-range frames, or excessive input counts are rejected
+- **Fixed** replay recording stops growing past its supported input limit and reports when a run is too large to save
+
 ## v1.2.9
 - **Added** temporary replay-button release, activation, and callback diagnostics to pinpoint where main-level taps stop
 

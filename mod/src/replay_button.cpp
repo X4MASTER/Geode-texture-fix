@@ -18,8 +18,6 @@ CCMenuItemSpriteExtra* replays::createButton(GJGameLevel* level, std::function<v
 
 	Ref<GJGameLevel> keepLevel = level;
 	auto button = CCMenuItemExt::createSpriteExtra(icon, [keepLevel, hasReplay, play](CCMenuItemSpriteExtra*) {
-		Notification::create("Replay callback: entered", NotificationIcon::Info, 1.5f)->show();
-
 		if (!hasReplay) {
 			FLAlertLayer::create(
 				"No replay yet",

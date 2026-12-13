@@ -18,6 +18,8 @@ namespace replays {
 		std::string armedLevelName;
 		bool playing = false;            // a replay is running in the current level
 		bool injecting = false;          // we are pressing a button ourselves
+		float schedulerScale = 1.f;
+		size_t speedIndex = 1;
 		size_t next = 0;                 // index of the next input to press
 		size_t pressesPlayed = 0;        // presses done so far
 		uint32_t held = 0;               // buttons being held: bits 0-3 player 1, bits 4-7 player 2
@@ -25,6 +27,7 @@ namespace replays {
 
 		// ---- Recording
 		bool recording = false;
+		bool recordingOverflowed = false;
 		bool restartFromStart = false;   // the next reset is a full restart, not a checkpoint respawn
 		std::vector<Input> recorded;
 
@@ -51,8 +54,8 @@ namespace replays {
 				valid = level->m_levelID.value() == armedLevelID
 					&& static_cast<int>(level->m_levelType) == armedLevelType;
 
-				// Official levels and online/saved levels keep their stable ID/type across
-				// scene loading. Local levels have no stable ID, so require name/version too.
+				// Online levels keep their stable ID/type across scene loading. Local levels
+				// have no stable ID, so require name/version too.
 				if (armedLevelID <= 0) {
 					valid = valid
 						&& static_cast<uint32_t>(level->m_levelVersion) == armedLevelVersion
@@ -71,6 +74,29 @@ namespace replays {
 			held = 0;
 			injecting = false;
 			recorded.clear();
+			recordingOverflowed = false;
+		}
+
+		void startPlaybackClock() {
+			auto scheduler = CCDirector::get()->getScheduler();
+			schedulerScale = scheduler->getTimeScale();
+			speedIndex = 1;
+		}
+
+		float playbackSpeed() const {
+			constexpr float speeds[] = {0.5f, 1.f, 1.5f, 2.f};
+			return speeds[speedIndex];
+		}
+
+		void cyclePlaybackSpeed() {
+			constexpr float speeds[] = {0.5f, 1.f, 1.5f, 2.f};
+			speedIndex = (speedIndex + 1) % (sizeof(speeds) / sizeof(speeds[0]));
+			CCDirector::get()->getScheduler()->setTimeScale(schedulerScale * speeds[speedIndex]);
+		}
+
+		void restorePlaybackClock() {
+			CCDirector::get()->getScheduler()->setTimeScale(schedulerScale);
+			speedIndex = 1;
 		}
 	};
 

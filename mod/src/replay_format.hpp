@@ -12,6 +12,7 @@
 namespace replays {
 	// The game runs its physics at this many steps per second by default
 	constexpr double STEPS_PER_SECOND = 240.0;
+	constexpr size_t MAX_REPLAY_INPUTS = 2'000'000;
 
 	// One press or release of a button
 	struct Input {
@@ -22,7 +23,9 @@ namespace replays {
 	};
 
 	struct Replay {
-		// What was recorded
+		// What was recorded. Format v3 stores the level identity to support renamed replay files.
+		int32_t levelID = 0;
+		int32_t levelType = 0;
 		uint32_t levelVersion = 0;
 		std::string levelName;
 		std::string gameVersion;     // empty if unknown (replays from v1.0.x)
@@ -31,7 +34,7 @@ namespace replays {
 		std::vector<Input> inputs;
 
 		// Filled in when a file is read
-		uint8_t formatVersion = 2;
+		uint8_t formatVersion = 3;
 		size_t fileSize = 0;
 
 		size_t pressCount() const;
