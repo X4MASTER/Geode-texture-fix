@@ -5,6 +5,17 @@
 
 using namespace geode::prelude;
 
+namespace {
+	bool isReplayButton(CCMenuItemSpriteExtra* item) {
+		static std::string const replayButtonID = "replay-button"_spr;
+		return item->getID() == replayButtonID;
+	}
+
+	void showReplayButtonDiagnostic(char const* message) {
+		Notification::create(message, NotificationIcon::Info, 1.5f)->show();
+	}
+}
+
 // TEMPORARY: shows whether a level opened in replay mode. Delete this file once replays work.
 class $modify(ReplayDiagnostics, PlayLayer) {
 	bool init(GJGameLevel* level, bool dontCreateObjects) {
@@ -28,10 +39,16 @@ class $modify(ReplayDiagnostics, PlayLayer) {
 class $modify(ReplayButtonDiagnostics, CCMenuItemSpriteExtra) {
 	void selected() {
 		CCMenuItemSpriteExtra::selected();
+		if (isReplayButton(this)) showReplayButtonDiagnostic("Replay button: pressed");
+	}
 
-		static std::string const replayButtonID = "replay-button"_spr;
-		if (this->getID() == replayButtonID) {
-			Notification::create("Replay button: pressed", NotificationIcon::Info, 1.5f)->show();
-		}
+	void unselected() {
+		CCMenuItemSpriteExtra::unselected();
+		if (isReplayButton(this)) showReplayButtonDiagnostic("Replay button: released");
+	}
+
+	void activate() {
+		if (isReplayButton(this)) showReplayButtonDiagnostic("Replay button: activated");
+		CCMenuItemSpriteExtra::activate();
 	}
 };

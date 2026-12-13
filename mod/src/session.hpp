@@ -46,13 +46,19 @@ namespace replays {
 		// The level consumes only a recent replay request for itself, not another level's.
 		bool takeArmed(GJGameLevel* level) {
 			constexpr auto window = std::chrono::seconds(10);
-			bool valid = armed
-				&& level
-				&& std::chrono::steady_clock::now() - armedAt < window
-				&& level->m_levelID.value() == armedLevelID
-				&& static_cast<int>(level->m_levelType) == armedLevelType
-				&& static_cast<uint32_t>(level->m_levelVersion) == armedLevelVersion
-				&& level->m_levelName.c_str() == armedLevelName;
+			bool valid = false;
+			if (armed && level && std::chrono::steady_clock::now() - armedAt < window) {
+				valid = level->m_levelID.value() == armedLevelID
+					&& static_cast<int>(level->m_levelType) == armedLevelType;
+
+				// Official levels and online/saved levels keep their stable ID/type across
+				// scene loading. Local levels have no stable ID, so require name/version too.
+				if (armedLevelID <= 0) {
+					valid = valid
+						&& static_cast<uint32_t>(level->m_levelVersion) == armedLevelVersion
+						&& level->m_levelName.c_str() == armedLevelName;
+				}
+			}
 			armed = false;
 			return valid;
 		}
