@@ -4,6 +4,9 @@
 #include "replay_format.hpp"
 #include <cstdio>
 #include <cstdlib>
+#include <string>
+#include <utility>
+#include <vector>
 
 static int failures = 0;
 
@@ -191,6 +194,92 @@ static void testDurations() {
 	CHECK(replays::strf("%s", "") .empty());
 }
 
+
+static void testSizesAndDates() {
+	CHECK(replays::formatSize(0) == "0 B");
+	CHECK(replays::formatSize(512) == "512 B");
+	CHECK(replays::formatSize(2048) == "2.0 KB");
+	CHECK(replays::formatSize(5 * 1024 * 1024) == "5.0 MB");
+
+	CHECK(replays::formatDate(0) == "unknown");
+	// The exact text depends on the time zone, so only the shape is checked: 2026-12-12 14:03
+	auto date = replays::formatDate(1797000000ull);
+	CHECK(date.size() == 16);
+	if (date.size() == 16) {
+		CHECK(date[4] == '-' && date[7] == '-' && date[10] == ' ' && date[13] == ':');
+	}
+}
+
+static void testMarkdownEscaping() {
+	CHECK(replays::escapeMarkdown("plain name") == "plain name");
+	CHECK(replays::escapeMarkdown("a*b_c") == "a\\*b\\_c");
+	CHECK(replays::escapeMarkdown("[x](y)") == "\\[x\\](y)");
+	CHECK(replays::escapeMarkdown("<b>#1</b>") == "\\<b\\>\\#1\\</b\\>");
+	CHECK(replays::escapeMarkdown("back\\slash") == "back\\\\slash");
+	CHECK(replays::escapeMarkdown("two\nlines") == "two lines"); // a line break would break the layout
+	CHECK(replays::escapeMarkdown("").empty());
+}
+
+static replays::LibraryEntry entry(std::string name, uint64_t savedAt, size_t clicks = 10) {
+	replays::LibraryEntry e;
+	e.name = std::move(name);
+	e.file = "1.rpl";
+	e.seconds = 65.4;
+	e.clicks = clicks;
+	e.savedAt = savedAt;
+	e.bytes = 1024;
+	return e;
+}
+
+static void testEmptyLibrary() {
+	auto text = replays::libraryMarkdown({});
+	CHECK(text.find("No saved replays yet.") != std::string::npos);
+	CHECK(text.find("Open folder") == std::string::npos); // nothing to manage yet
+}
+
+static void testLibraryOrderAndContent() {
+	auto text = replays::libraryMarkdown({entry("Old Level", 100), entry("New Level", 200, 99), entry("Middle", 150)});
+
+	// Header: count and total size
+	CHECK(text.find("**3 replays** - 3.0 KB") != std::string::npos);
+
+	// Newest first
+	auto newest = text.find("**New Level**");
+	auto middle = text.find("**Middle**");
+	auto oldest = text.find("**Old Level**");
+	CHECK(newest != std::string::npos && middle != std::string::npos && oldest != std::string::npos);
+	CHECK(newest < middle && middle < oldest);
+
+	// Each row shows the length, the clicks and the file
+	CHECK(text.find("1:05.4 - 99 clicks") != std::string::npos);
+	CHECK(text.find("`1.rpl`") != std::string::npos);
+}
+
+static void testLibrarySingularAndSpecialNames() {
+	auto one = replays::libraryMarkdown({entry("Solo", 5)});
+	CHECK(one.find("**1 replay** - 1.0 KB") != std::string::npos);
+	CHECK(one.find("replays**") == std::string::npos);
+
+	// A name full of Markdown characters is escaped, not interpreted
+	auto odd = replays::libraryMarkdown({entry("**Bold** _name_ [link]", 5)});
+	CHECK(odd.find("**\\*\\*Bold\\*\\* \\_name\\_ \\[link\\]**") != std::string::npos);
+
+	// A backtick in a file name must not end the code span early
+	auto file = entry("X", 5);
+	file.file = "we`ird.rpl";
+	CHECK(replays::libraryMarkdown({file}).find("`we'ird.rpl`") != std::string::npos);
+}
+
+static void testLibraryIsLimited() {
+	std::vector<replays::LibraryEntry> many;
+	for (size_t i = 0; i < replays::MAX_LIBRARY_ROWS + 25; i++) many.push_back(entry("Level " + std::to_string(i), i));
+
+	auto text = replays::libraryMarkdown(many);
+	CHECK(text.find("...and 25 more.") != std::string::npos);
+	CHECK(text.find("**Level 0**") == std::string::npos); // the oldest ones are the ones left out
+	CHECK(text.find("**Level " + std::to_string(replays::MAX_LIBRARY_ROWS + 24) + "**") != std::string::npos);
+}
+
 int main() {
 	testRoundTrip();
 	testEmptyReplay();
@@ -202,6 +291,12 @@ int main() {
 	testInvalidInputFlagsAndFramesAreRejected();
 	testExcessiveInputCountIsRejected();
 	testDurations();
+	testSizesAndDates();
+	testMarkdownEscaping();
+	testEmptyLibrary();
+	testLibraryOrderAndContent();
+	testLibrarySingularAndSpecialNames();
+	testLibraryIsLimited();
 
 	if (failures == 0) std::printf("All tests passed\n");
 	return failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;

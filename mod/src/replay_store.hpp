@@ -16,6 +16,7 @@ namespace replays {
 
 	bool save(GJGameLevel* level, Replay const& replay);
 	bool exists(GJGameLevel* level);
+	// The replay library as Markdown, for the library popup
 	std::string librarySummary();
 	bool openReplayFolder();
 }

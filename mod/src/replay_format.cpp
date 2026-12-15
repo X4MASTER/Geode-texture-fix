@@ -3,6 +3,7 @@
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
+#include <ctime>
 
 namespace replays {
 	namespace {
@@ -197,5 +198,79 @@ namespace replays {
 
 		if (hours > 0) return strf("%ld:%02ld:%02ld.%ld", hours, minutes, secs, tenth);
 		return strf("%ld:%02ld.%ld", minutes, secs, tenth);
+	}
+
+	std::string formatSize(size_t bytes) {
+		if (bytes < 1024) return strf("%zu B", bytes);
+		if (bytes < 1024 * 1024) return strf("%.1f KB", bytes / 1024.0);
+		return strf("%.1f MB", bytes / (1024.0 * 1024.0));
+	}
+
+	std::string formatDate(uint64_t unixSeconds) {
+		if (unixSeconds == 0) return "unknown";
+
+		std::time_t time = static_cast<std::time_t>(unixSeconds);
+		std::tm local{};
+#ifdef _WIN32
+		if (localtime_s(&local, &time) != 0) return "unknown";
+#else
+		if (!localtime_r(&time, &local)) return "unknown";
+#endif
+		char buffer[32];
+		if (std::strftime(buffer, sizeof(buffer), "%Y-%m-%d %H:%M", &local) == 0) return "unknown";
+		return buffer;
+	}
+
+	std::string escapeMarkdown(std::string const& text) {
+		std::string out;
+		out.reserve(text.size());
+		for (char c : text) {
+			// Line breaks and other control characters would break the layout
+			if (static_cast<unsigned char>(c) < 0x20) {
+				out += ' ';
+				continue;
+			}
+			if (std::strchr("\\`*_[]<>#&~|", c) != nullptr) out += '\\';
+			out += c;
+		}
+		return out;
+	}
+
+	std::string libraryMarkdown(std::vector<LibraryEntry> entries) {
+		if (entries.empty()) {
+			return "No saved replays yet.\n\nBeat a level in normal mode and its replay will show up here.";
+		}
+
+		// Newest first. Replays with the same date keep their order.
+		std::stable_sort(entries.begin(), entries.end(), [](LibraryEntry const& a, LibraryEntry const& b) {
+			return a.savedAt > b.savedAt;
+		});
+
+		size_t totalBytes = 0;
+		for (auto const& entry : entries) totalBytes += entry.bytes;
+
+		std::string out = strf("**%zu replay%s** - %s\n\n", entries.size(), entries.size() == 1 ? "" : "s", formatSize(totalBytes).c_str());
+		out += "Tap **Open folder** to rename, export or delete replay files.\n\n";
+
+		size_t shown = std::min(entries.size(), MAX_LIBRARY_ROWS);
+		for (size_t i = 0; i < shown; i++) {
+			auto const& entry = entries[i];
+
+			// Inside `code`, a backtick would end the code early
+			std::string file = entry.file;
+			std::replace(file.begin(), file.end(), '`', '\'');
+
+			out += strf("**%s**  \n%s - %zu clicks - saved %s - `%s`\n\n",
+				escapeMarkdown(entry.name).c_str(),
+				formatDuration(entry.seconds).c_str(),
+				entry.clicks,
+				formatDate(entry.savedAt).c_str(),
+				file.c_str());
+		}
+
+		if (entries.size() > shown) {
+			out += strf("...and %zu more. Open the folder to see all files.\n", entries.size() - shown);
+		}
+		return out;
 	}
 }

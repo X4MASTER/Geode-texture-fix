@@ -49,4 +49,27 @@ namespace replays {
 	// Text helpers
 	std::string strf(char const* format, ...);   // printf into a std::string
 	std::string formatDuration(double seconds);  // "1:23.4", or "1:02:03.4" for long runs
+	std::string formatSize(size_t bytes);        // "512 B", "2.0 KB", "5.0 MB"
+	std::string formatDate(uint64_t unixSeconds); // "2026-12-12 14:03" in local time, "unknown" for 0
+
+	// ---- The replay library list ----
+
+	// One saved replay, as shown in the library
+	struct LibraryEntry {
+		std::string name;       // level name, or the file name if the replay has none
+		std::string file;       // file name on disk
+		double seconds = 0;
+		size_t clicks = 0;
+		uint64_t savedAt = 0;   // unix time, 0 if unknown
+		size_t bytes = 0;       // size of the file
+	};
+
+	// Shows at most this many replays in the list. The rest are in the folder.
+	constexpr size_t MAX_LIBRARY_ROWS = 300;
+
+	// Makes text safe to put inside Markdown (names can contain *, _, [ and so on)
+	std::string escapeMarkdown(std::string const& text);
+
+	// The whole library as Markdown for a scrollable popup: newest replay first
+	std::string libraryMarkdown(std::vector<LibraryEntry> entries);
 }

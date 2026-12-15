@@ -118,6 +118,8 @@ bool replays::exists(GJGameLevel* level) {
 	return load(level).has_value();
 }
 
+// The text shown in the replay library popup (Markdown). The layout itself lives in
+// replay_format.cpp, which has tests; this only reads the files.
 std::string replays::librarySummary() {
 	auto directory = utils::file::createDirectoryAll(replaysDir());
 	if (directory.isErr()) return "Could not create the replay library folder.";
@@ -128,7 +130,7 @@ std::string replays::librarySummary() {
 		return "Could not read the replay library.";
 	}
 
-	std::vector<std::pair<uint64_t, std::string>> entries;
+	std::vector<LibraryEntry> entries;
 	for (auto const& path : files.unwrap()) {
 		std::string name = fileNameOf(path);
 		if (!name.ends_with(".rpl")) continue;
@@ -145,28 +147,17 @@ std::string replays::librarySummary() {
 			continue;
 		}
 
-		auto title = replay->levelName.empty() ? name : replay->levelName;
-		entries.emplace_back(replay->savedAt, strf("%s - %s - %zu clicks [%s]",
-			title.c_str(), formatDuration(replay->seconds()).c_str(), replay->pressCount(), name.c_str()));
+		LibraryEntry entry;
+		entry.name = replay->levelName.empty() ? name : replay->levelName;
+		entry.file = name;
+		entry.seconds = replay->seconds();
+		entry.clicks = replay->pressCount();
+		entry.savedAt = replay->savedAt;
+		entry.bytes = replay->fileSize;
+		entries.push_back(std::move(entry));
 	}
 
-	if (entries.empty()) return "No saved replays yet.";
-
-	std::sort(entries.begin(), entries.end(), [](auto const& a, auto const& b) {
-		return a.first > b.first;
-	});
-
-	std::string summary;
-	size_t count = std::min<size_t>(entries.size(), 12);
-	summary = "Rename, export, or delete files in the opened folder. Current-format renamed files stay linked to their level.\n";
-	for (size_t i = 0; i < count; i++) {
-		summary += entries[i].second;
-		summary += "\n";
-	}
-	if (entries.size() > count) {
-		summary += strf("...and %zu more. Open the replay folder to manage all files.", entries.size() - count);
-	}
-	return summary;
+	return libraryMarkdown(std::move(entries));
 }
 
 bool replays::openReplayFolder() {

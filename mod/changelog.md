@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.0.3
+- **Changed** the Replay Library is now a proper popup with a title, a scrollable list and Close and Open folder buttons
+- **Added** tests for the library list
+
 ## v2.0.2
 - **Fixed** the game crashing while the mod loads. Two hooks on PlayLayer were removed
 - **Changed** replay speed now scales time in the scheduler, only while a replay plays and the game is not paused
