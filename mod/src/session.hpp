@@ -27,7 +27,6 @@ namespace replays {
 		// ---- Recording
 		bool recording = false;
 		bool recordingOverflowed = false;
-		bool restartFromStart = false;   // the next reset is a full restart, not a checkpoint respawn
 		std::vector<Input> recorded;
 
 		// Physics steps since the attempt started

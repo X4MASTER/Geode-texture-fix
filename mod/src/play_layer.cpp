@@ -20,6 +20,16 @@ namespace {
 		else return false;
 	}
 
+	// How many checkpoints the player has placed. -1 if the game version doesn't tell us.
+	template <class Layer>
+	int checkpointCount(Layer* layer) {
+		if constexpr (requires { layer->m_checkpointArray->count(); }) {
+			return layer->m_checkpointArray ? static_cast<int>(layer->m_checkpointArray->count()) : 0;
+		} else {
+			return -1;
+		}
+	}
+
 	bool shouldRecord(PlayLayer* layer) {
 		return !replays::session().playing
 			&& replays::enabled("save-replays")
@@ -104,7 +114,6 @@ class $modify(ReplayPlayLayer, PlayLayer) {
 
 		// A menu started a replay a moment ago: this level is the one to watch
 		s.playing = s.takeArmed(level);
-		s.restartFromStart = false;
 		s.beginAttempt();
 
 		if (!PlayLayer::init(level, dontCreateObjects)) {
@@ -121,22 +130,13 @@ class $modify(ReplayPlayLayer, PlayLayer) {
 		return true;
 	}
 
-	void update(float dt) {
-		auto& s = replays::session();
-		PlayLayer::update(s.playing ? dt * s.playbackSpeed() : dt);
-	}
-
-	// The "restart" button starts the level over from the very beginning
-	void resetLevelFromStart() {
-		replays::session().restartFromStart = true;
-		PlayLayer::resetLevelFromStart();
-	}
-
 	void resetLevel() {
 		auto& s = replays::session();
 		bool platformer = isPlatformer(this);
-		bool fullRestart = s.restartFromStart;
-		s.restartFromStart = false;
+
+		// With no checkpoints, a respawn goes back to the very start of the level. That is also
+		// what the restart button does, so either way it is a fresh attempt.
+		bool fullRestart = checkpointCount(this) == 0;
 
 		// Dying during a replay means it went out of sync: stop instead of trying again.
 		// (Platformer levels respawn at checkpoints, so dying is normal there.)

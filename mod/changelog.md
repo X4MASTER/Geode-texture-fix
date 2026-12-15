@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.0.2
+- **Fixed** the game crashing while the mod loads. Two hooks on PlayLayer were removed
+- **Changed** replay speed now scales time in the scheduler, only while a replay plays and the game is not paused
+- **Changed** the restart button is now detected from the level checkpoints
+
 ## v2.0.1
 - **Changed** moved the replay library shortcut into the mod settings and removed Tower replay buttons
 - **Fixed** replay speed now scales level updates without changing the global scheduler, and the pause-menu speed labels show the exact values
