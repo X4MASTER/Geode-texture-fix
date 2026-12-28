@@ -8,7 +8,7 @@
 	},
 	"id": "x4master.level-replays",
 	"name": "Level Replays",
-	"version": "v2.0.3",
+	"version": "v2.1.0",
 	"developer": "X4MASTER",
 	"description": "Record, manage, and replay your runs on online and saved levels.",
 	"tags": [
@@ -57,6 +57,12 @@
 			"buttons": {
 				"open": "Open"
 			}
+		},
+		"stop-on-desync": {
+			"type": "bool",
+			"default": false,
+			"name": "Stop out-of-sync replays",
+			"description": "Stops a replay as soon as the player no longer matches the recording, instead of letting it play on. Replays always tell you when they go out of sync."
 		}
 	}
 }

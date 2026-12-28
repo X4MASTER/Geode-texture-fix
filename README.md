@@ -27,7 +27,7 @@ While a replay plays, the pause menu has a **</>** button. It turns on an overla
 The replay file format is plain C++ and has its own tests in `tests/`. They run automatically before every build:
 
 ```
-g++ -std=c++20 -Wall -Wextra -Werror -I mod/src tests/format_test.cpp mod/src/replay_format.cpp -o format_test && ./format_test
+g++ -std=c++20 -Wall -Wextra -Werror -I mod/src tests/format_test.cpp mod/src/replay_format.cpp mod/src/playback.cpp -o format_test && ./format_test
 ```
 
 ## Building

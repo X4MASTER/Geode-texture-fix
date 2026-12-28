@@ -16,7 +16,7 @@ jobs:
 
       - name: Replay file format tests
         run: |
-          g++ -std=c++20 -Wall -Wextra -Werror -I mod/src tests/format_test.cpp mod/src/replay_format.cpp -o format_test
+          g++ -std=c++20 -Wall -Wextra -Werror -I mod/src tests/format_test.cpp mod/src/replay_format.cpp mod/src/playback.cpp -o format_test
           ./format_test
 
   build:

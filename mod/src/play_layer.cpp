@@ -2,6 +2,7 @@
 #include <Geode/ui/Notification.hpp>
 #include <ctime>
 #include "debug_overlay.hpp"
+#include "replay_control.hpp"
 #include "replay_store.hpp"
 #include "session.hpp"
 
@@ -37,21 +38,6 @@ namespace {
 			&& !layer->m_isTestMode;
 	}
 
-	// Leaving the level in the middle of the game's own update could break things,
-	// so it is done a moment later.
-	void quitLater(PlayLayer* layer) {
-		Ref<PlayLayer> keep = layer;
-		queueInMainThread([keep]() { keep->onQuit(); });
-	}
-
-	void endReplay(PlayLayer* layer, char const* message, NotificationIcon icon) {
-		auto& s = replays::session();
-		s.playing = false;
-		s.resetPlaybackSpeed();
-		Notification::create(message, icon)->show();
-		quitLater(layer);
-	}
-
 	// Keep the clicks of the run that just beat the level
 	void saveRun(PlayLayer* layer) {
 		auto& s = replays::session();
@@ -70,6 +56,7 @@ namespace {
 		run.savedAt = static_cast<uint64_t>(std::time(nullptr));
 		run.totalSteps = s.frame;
 		run.inputs = s.recorded;
+		run.samples = s.recordedSamples;
 
 		auto previous = replays::load(level);
 		if (previous) {
@@ -138,32 +125,48 @@ class $modify(ReplayPlayLayer, PlayLayer) {
 		// what the restart button does, so either way it is a fresh attempt.
 		bool fullRestart = checkpointCount(this) == 0;
 
-		// Dying during a replay means it went out of sync: stop instead of trying again.
-		// (Platformer levels respawn at checkpoints, so dying is normal there.)
-		if (s.playing && !platformer && s.frame > DESYNC_MIN_STEPS) {
-			endReplay(this, "Replay stopped: it went out of sync", NotificationIcon::Error);
+		// A platformer respawn at a checkpoint keeps the same timeline: steps and clicks keep adding
+		// up. (The reset that happens when the level opens, before any step, is never a respawn.)
+		bool respawn = platformer && !fullRestart && s.frame > 0;
+
+		if (!respawn) {
+			// Dying during a replay means it went out of sync: stop instead of trying again
+			if (s.playing && s.frame > DESYNC_MIN_STEPS) {
+				replays::endReplay(this, "Replay stopped: it went out of sync", NotificationIcon::Error);
+				return;
+			}
+
+			// A new attempt starts from step 0. This is set up first, so that buttons the game
+			// presses by itself while resetting belong to the new attempt and are recorded.
+			s.beginAttempt();
+			PlayLayer::resetLevel();
+			s.recording = shouldRecord(this);
 			return;
 		}
 
-		PlayLayer::resetLevel();
-
-		// A normal level starts over from step 0 after every death. A platformer respawns at a
-		// checkpoint instead, so its clicks and steps keep adding up from the start of the level:
-		// a replay then repeats every death and respawn exactly as they happened.
-		if (!platformer || fullRestart) {
-			s.beginAttempt();
-		} else if (s.playing) {
-			// Checkpoint respawns clear the game's pressed-button state. Restore buttons that
-			// were held at death so the replay continues with the same platformer controls.
-			for (bool player1 : {true, false}) {
-				for (uint8_t button = 1; button <= 3; button++) {
-					if ((s.held & replays::heldBit(player1, button)) == 0) continue;
-					s.injecting = true;
-					this->handleButton(true, button, player1);
-					s.injecting = false;
-				}
+		if (s.playing) {
+			// The recording says where it respawned. The time between dying and respawning isn't
+			// the same in every run, so the step counter is moved to the recorded step: every click
+			// after it then lands on the same moment of the level as it did in the recording.
+			auto sink = replays::makeSink(this);
+			if (!replays::beginRespawn(s.play, s.replay, s.frame, sink)) {
+				replays::endReplay(this, "Replay stopped: it went out of sync (an unexpected respawn)", NotificationIcon::Error);
+				return;
 			}
+			log::debug("Level Replays: respawn {} aligned, the replay was {} steps off", s.play.respawnsPlayed, s.play.lastRespawnDrift);
+
+			PlayLayer::resetLevel();
+
+			// Buttons the game pressed itself during the respawn were recorded. They are pressed
+			// again here, so the replay needs no guessing about what was held.
+			replays::endRespawn(s.play, s.replay, sink);
+		} else {
+			// Mark the respawn in the recording, with everything the game does during it in between
+			if (s.recording) s.record(replays::Input::respawnBegin(s.frame));
+			PlayLayer::resetLevel();
+			if (s.recording) s.record(replays::Input::respawnEnd(s.frame));
 		}
+
 		s.recording = shouldRecord(this);
 	}
 
@@ -172,7 +175,13 @@ class $modify(ReplayPlayLayer, PlayLayer) {
 
 		// Watching a replay: don't count it as a new completion, just go back
 		if (s.playing) {
-			endReplay(this, "Replay finished", NotificationIcon::Success);
+			if (s.sync.lost) {
+				std::string text = replays::strf("Replay finished (it went out of sync at %s)",
+					replays::formatDuration(s.sync.lostFrame / replays::STEPS_PER_SECOND).c_str());
+				replays::endReplay(this, text.c_str(), NotificationIcon::Warning);
+			} else {
+				replays::endReplay(this, "Replay finished", NotificationIcon::Success);
+			}
 			return;
 		}
 

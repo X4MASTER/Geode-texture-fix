@@ -10,6 +10,8 @@ namespace replays {
 		constexpr char MAGIC_V1[4] = {'L', 'R', 'P', '1'}; // first version: no extra information
 		constexpr char MAGIC_V2[4] = {'L', 'R', 'P', '2'};
 		constexpr char MAGIC_V3[4] = {'L', 'R', 'P', '3'};
+		constexpr char MAGIC_V4[4] = {'L', 'R', 'P', '4'};   // v3 plus position samples
+		constexpr size_t SAMPLE_SIZE = 12;                   // frame, x and y (4 bytes each)
 		constexpr size_t INPUT_SIZE = 5;                   // frame (4 bytes) and flags (1 byte)
 		constexpr size_t MAX_TEXT = 255;                   // longest name stored
 
@@ -19,6 +21,12 @@ namespace replays {
 
 		void put32(std::vector<uint8_t>& out, uint32_t value) {
 			for (int i = 0; i < 4; i++) out.push_back(static_cast<uint8_t>((value >> (8 * i)) & 0xFF));
+		}
+
+		void putFloat(std::vector<uint8_t>& out, float value) {
+			uint32_t bits = 0;
+			std::memcpy(&bits, &value, sizeof(bits));
+			put32(out, bits);
 		}
 
 		void putText(std::vector<uint8_t>& out, std::string const& text) {
@@ -58,6 +66,13 @@ namespace replays {
 				return value;
 			}
 
+			float f32() {
+				uint32_t bits = u32();
+				float value = 0;
+				std::memcpy(&value, &bits, sizeof(value));
+				return value;
+			}
+
 			std::string text() {
 				size_t length = u8();
 				if (remaining() < length) { m_ok = false; return {}; }
@@ -75,14 +90,22 @@ namespace replays {
 	}
 
 	size_t Replay::pressCount() const {
-		return static_cast<size_t>(std::count_if(inputs.begin(), inputs.end(), [](Input const& i) { return i.down; }));
+		return static_cast<size_t>(std::count_if(inputs.begin(), inputs.end(), [](Input const& i) { return i.down && !i.isMarker(); }));
+	}
+
+	size_t Replay::releaseCount() const {
+		return static_cast<size_t>(std::count_if(inputs.begin(), inputs.end(), [](Input const& i) { return !i.down && !i.isMarker(); }));
+	}
+
+	size_t Replay::respawnCount() const {
+		return static_cast<size_t>(std::count_if(inputs.begin(), inputs.end(), [](Input const& i) { return i.isRespawnBegin(); }));
 	}
 
 	std::vector<uint8_t> encode(Replay const& replay) {
 		std::vector<uint8_t> out;
 		out.reserve(32 + replay.inputs.size() * INPUT_SIZE);
 
-		out.insert(out.end(), MAGIC_V3, MAGIC_V3 + 4);
+		out.insert(out.end(), MAGIC_V4, MAGIC_V4 + 4);
 		put32(out, static_cast<uint32_t>(replay.levelID));
 		put32(out, static_cast<uint32_t>(replay.levelType));
 		put32(out, replay.levelVersion);
@@ -97,6 +120,14 @@ namespace replays {
 			put32(out, input.frame);
 			put8(out, packFlags(input));
 		}
+
+		size_t sampleCount = std::min(replay.samples.size(), MAX_SAMPLES);
+		put32(out, static_cast<uint32_t>(sampleCount));
+		for (size_t i = 0; i < sampleCount; i++) {
+			put32(out, replay.samples[i].frame);
+			putFloat(out, replay.samples[i].x);
+			putFloat(out, replay.samples[i].y);
+		}
 		return out;
 	}
 
@@ -106,7 +137,8 @@ namespace replays {
 		bool isV1 = std::memcmp(bytes.data(), MAGIC_V1, 4) == 0;
 		bool isV2 = std::memcmp(bytes.data(), MAGIC_V2, 4) == 0;
 		bool isV3 = std::memcmp(bytes.data(), MAGIC_V3, 4) == 0;
-		if (!isV1 && !isV2 && !isV3) return std::nullopt;
+		bool isV4 = std::memcmp(bytes.data(), MAGIC_V4, 4) == 0;
+		if (!isV1 && !isV2 && !isV3 && !isV4) return std::nullopt;
 
 		Reader reader(bytes);
 		reader.skip(4);
@@ -114,8 +146,8 @@ namespace replays {
 		Replay replay;
 		replay.fileSize = bytes.size();
 
-		if (isV3) {
-			replay.formatVersion = 3;
+		if (isV3 || isV4) {
+			replay.formatVersion = isV4 ? 4 : 3;
 			replay.levelID = static_cast<int32_t>(reader.u32());
 			replay.levelType = static_cast<int32_t>(reader.u32());
 			replay.levelVersion = reader.u32();
@@ -143,7 +175,6 @@ namespace replays {
 		if (!reader.ok()) return std::nullopt;
 		if (count > MAX_REPLAY_INPUTS) return std::nullopt;
 		if (count > reader.remaining() / INPUT_SIZE) return std::nullopt;
-		if (reader.remaining() != static_cast<size_t>(count) * INPUT_SIZE) return std::nullopt;
 
 		replay.inputs.reserve(count);
 		uint32_t previous = 0;
@@ -163,6 +194,31 @@ namespace replays {
 			replay.inputs.push_back(input);
 		}
 		if (!reader.ok()) return std::nullopt;
+
+		if (isV4) {
+			uint32_t sampleCount = reader.u32();
+			if (!reader.ok()) return std::nullopt;
+			if (sampleCount > MAX_SAMPLES) return std::nullopt;
+			if (sampleCount > reader.remaining() / SAMPLE_SIZE) return std::nullopt;
+
+			replay.samples.reserve(sampleCount);
+			uint32_t previousSample = 0;
+			for (uint32_t i = 0; i < sampleCount; i++) {
+				Sample sample;
+				sample.frame = reader.u32();
+				sample.x = reader.f32();
+				sample.y = reader.f32();
+
+				// Playback walks through the samples in order
+				if (sample.frame < previousSample) return std::nullopt;
+				previousSample = sample.frame;
+				replay.samples.push_back(sample);
+			}
+			if (!reader.ok()) return std::nullopt;
+		}
+
+		// Nothing may follow the data
+		if (reader.remaining() != 0) return std::nullopt;
 
 		// Replays from v1.0.x don't know how long they are: use the last click
 		if (isV1 && !replay.inputs.empty()) replay.totalSteps = replay.inputs.back().frame;
@@ -260,10 +316,16 @@ namespace replays {
 			std::string file = entry.file;
 			std::replace(file.begin(), file.end(), '`', '\'');
 
-			out += strf("**%s**  \n%s - %zu clicks - saved %s - `%s`\n\n",
+			// Platformer runs also show how often the player respawned
+			std::string respawns = entry.respawns > 0
+				? strf(" - %zu respawn%s", entry.respawns, entry.respawns == 1 ? "" : "s")
+				: std::string();
+
+			out += strf("**%s**  \n%s - %zu clicks%s - saved %s - `%s`\n\n",
 				escapeMarkdown(entry.name).c_str(),
 				formatDuration(entry.seconds).c_str(),
 				entry.clicks,
+				respawns.c_str(),
 				formatDate(entry.savedAt).c_str(),
 				file.c_str());
 		}

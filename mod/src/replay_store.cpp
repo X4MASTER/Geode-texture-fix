@@ -152,6 +152,7 @@ std::string replays::librarySummary() {
 		entry.file = name;
 		entry.seconds = replay->seconds();
 		entry.clicks = replay->pressCount();
+		entry.respawns = replay->respawnCount();
 		entry.savedAt = replay->savedAt;
 		entry.bytes = replay->fileSize;
 		entries.push_back(std::move(entry));

@@ -1,8 +1,11 @@
 // Tests for the replay file format. Run with:
 //   g++ -std=c++20 -Wall -Wextra -Werror -I mod/src tests/format_test.cpp mod/src/replay_format.cpp -o format_test && ./format_test
 
+#include "playback.hpp"
 #include "replay_format.hpp"
+#include <algorithm>
 #include <cstdio>
+#include <functional>
 #include <cstdlib>
 #include <string>
 #include <utility>
@@ -45,7 +48,7 @@ static void testRoundTrip() {
 
 	CHECK(decoded.has_value());
 	if (!decoded) return;
-	CHECK(decoded->formatVersion == 3);
+	CHECK(decoded->formatVersion == 4);
 	CHECK(decoded->fileSize == bytes.size());
 	CHECK(decoded->levelID == 74482);
 	CHECK(decoded->levelType == 2);
@@ -280,6 +283,418 @@ static void testLibraryIsLimited() {
 	CHECK(text.find("**Level " + std::to_string(replays::MAX_LIBRARY_ROWS + 24) + "**") != std::string::npos);
 }
 
+
+// ---------------------------------------------------------------------------
+// Format v4: respawn markers and position samples
+// ---------------------------------------------------------------------------
+
+static void testMarkersAndSamplesRoundTrip() {
+	replays::Replay replay;
+	replay.levelName = "Platformer";
+	replay.totalSteps = 900;
+	replay.inputs = {
+		{10, true, true, 2},
+		replays::Input::respawnBegin(300),
+		{300, true, true, 2},        // pressed by the game during the respawn
+		replays::Input::respawnEnd(300),
+		{420, false, true, 2},
+	};
+	replay.samples = {{0, 0.f, 0.f}, {60, 12.5f, -3.25f}, {120, 1e6f, 1e-6f}};
+
+	auto decoded = replays::decode(replays::encode(replay));
+	CHECK(decoded.has_value());
+	if (!decoded) return;
+
+	CHECK(decoded->inputs.size() == 5);
+	CHECK(decoded->inputs[1].isRespawnBegin() && !decoded->inputs[1].isRespawnEnd());
+	CHECK(decoded->inputs[3].isRespawnEnd() && !decoded->inputs[3].isRespawnBegin());
+	CHECK(!decoded->inputs[0].isMarker() && !decoded->inputs[2].isMarker());
+
+	// Markers are not clicks
+	CHECK(decoded->pressCount() == 2);
+	CHECK(decoded->releaseCount() == 1);
+	CHECK(decoded->respawnCount() == 1);
+
+	// Positions come back exactly (they are compared against the live game)
+	CHECK(decoded->samples.size() == 3);
+	if (decoded->samples.size() == 3) {
+		CHECK(decoded->samples[1].frame == 60 && decoded->samples[1].x == 12.5f && decoded->samples[1].y == -3.25f);
+		CHECK(decoded->samples[2].x == 1e6f && decoded->samples[2].y == 1e-6f);
+	}
+}
+
+// What v1.0.x to v2.0.x wrote for level identity (LRP3): still readable, without samples
+static void testVersionThreeFiles() {
+	std::vector<uint8_t> bytes = {'L', 'R', 'P', '3'};
+	auto put32 = [&](uint32_t v) { for (int i = 0; i < 4; i++) bytes.push_back(static_cast<uint8_t>(v >> (8 * i))); };
+	auto putText = [&](std::string const& t) { bytes.push_back(static_cast<uint8_t>(t.size())); bytes.insert(bytes.end(), t.begin(), t.end()); };
+	put32(74482);   // level ID
+	put32(3);       // level type
+	put32(1);       // level version
+	put32(500);     // total steps
+	put32(0); put32(0);   // saved at
+	putText("2.2091");
+	putText("Crazy");
+	put32(1);       // one input
+	put32(25); bytes.push_back(0x03);
+
+	auto decoded = replays::decode(bytes);
+	CHECK(decoded.has_value());
+	if (!decoded) return;
+	CHECK(decoded->formatVersion == 3);
+	CHECK(decoded->levelID == 74482 && decoded->levelName == "Crazy");
+	CHECK(decoded->inputs.size() == 1);
+	CHECK(decoded->samples.empty());
+}
+
+static void testBadSamplesAreRejected() {
+	replays::Replay replay;
+	replay.totalSteps = 300;
+	replay.samples = {{0, 0, 0}, {60, 1, 1}};
+	auto good = replays::encode(replay);
+	CHECK(replays::decode(good).has_value());
+
+	// Samples out of order
+	replays::Replay backwards = replay;
+	backwards.samples = {{60, 1, 1}, {0, 0, 0}};
+	CHECK(!replays::decode(replays::encode(backwards)).has_value());
+
+	// A sample count far bigger than the data
+	auto huge = good;
+	for (int i = 1; i <= 4; i++) huge[huge.size() - 24 - 4 + (i - 1)] = 0xFF; // the count sits 24 bytes of samples from the end
+	CHECK(!replays::decode(huge).has_value());
+
+	// Data after the samples
+	auto longer = good;
+	longer.push_back(7);
+	CHECK(!replays::decode(longer).has_value());
+}
+
+static void testLibraryShowsRespawns() {
+	replays::LibraryEntry platformer;
+	platformer.name = "Platformer";
+	platformer.file = "9.rpl";
+	platformer.respawns = 3;
+	CHECK(replays::libraryMarkdown({platformer}).find("3 respawns") != std::string::npos);
+
+	platformer.respawns = 1;
+	CHECK(replays::libraryMarkdown({platformer}).find("1 respawn -") != std::string::npos);
+
+	platformer.respawns = 0;
+	CHECK(replays::libraryMarkdown({platformer}).find("respawn") == std::string::npos);
+}
+
+// ---------------------------------------------------------------------------
+// Playback: respawns and the position check
+// ---------------------------------------------------------------------------
+
+using replays::Input;
+using replays::Playback;
+using replays::SyncState;
+
+static void testPressDueStopsAtRespawnMarker() {
+	replays::Replay replay;
+	replay.inputs = {{5, true, true, 2}, Input::respawnBegin(10), Input::respawnEnd(10), {12, false, true, 2}};
+
+	Playback playback;
+	int pressed = 0;
+	auto sink = [&](Input const&) { pressed++; };
+
+	replays::pressDueInputs(playback, replay, 4, sink);
+	CHECK(pressed == 0);                       // not due yet
+	replays::pressDueInputs(playback, replay, 5, sink);
+	CHECK(pressed == 1 && playback.next == 1 && playback.held == replays::heldBit(true, 2));
+
+	// Far past the marker's step: it still waits for the game to respawn the player
+	replays::pressDueInputs(playback, replay, 5000, sink);
+	CHECK(pressed == 1 && playback.next == 1);
+	CHECK(replays::respawnOverdue(playback, replay, 10 + replays::RESPAWN_GRACE_STEPS + 1));
+	CHECK(!replays::respawnOverdue(playback, replay, 10 + replays::RESPAWN_GRACE_STEPS));
+}
+
+static void testRespawnAlignsTheStepCounter() {
+	replays::Replay replay;
+	replay.inputs = {
+		{5, true, true, 2},        // pressed before the death
+		{8, false, true, 2},       // released while the player was dead
+		Input::respawnBegin(10),
+		{10, true, true, 2},       // the game pressed it again during the respawn
+		Input::respawnEnd(10),
+		{12, false, true, 3},
+	};
+	replay.samples = {{0, 0, 0}, {60, 1, 1}, {120, 2, 2}, {180, 3, 3}};
+
+	Playback playback;
+	std::vector<Input> order;
+	auto sink = [&](Input const& in) { order.push_back(in); };
+
+	replays::pressDueInputs(playback, replay, 5, sink);
+	CHECK(order.size() == 1);
+
+	// The replay respawns 4 steps later than the recording did
+	uint32_t frame = 14;
+	CHECK(replays::beginRespawn(playback, replay, frame, sink));
+	CHECK(frame == 10);                                  // moved back to the recorded step
+	CHECK(playback.lastRespawnDrift == 4);
+	CHECK(order.size() == 2 && !order[1].down);          // the release during the death was done first
+	CHECK(playback.held == 0);
+
+	replays::endRespawn(playback, replay, sink);
+	CHECK(order.size() == 3 && order[2].down);           // then what the game pressed during the respawn
+	CHECK(playback.held == replays::heldBit(true, 2));
+	CHECK(playback.next == 5);
+
+	// Position checks continue from the recorded step (the sample at 0 is behind us)
+	CHECK(playback.nextSample == 1);
+
+	replays::pressDueInputs(playback, replay, 12, sink);
+	CHECK(order.size() == 4 && playback.held == (replays::heldBit(true, 2)) );   // button 3 was never held
+}
+
+static void testRespawnWithoutMatchingRecordingFails() {
+	replays::Replay replay;
+	replay.inputs = {{5, true, true, 2}, {20, false, true, 2}};   // no respawn recorded at all
+
+	Playback playback;
+	uint32_t frame = 100;
+	CHECK(!replays::beginRespawn(playback, replay, frame, {}));
+	CHECK(frame == 100);                                         // untouched when it fails
+
+	// An unexpected "respawn end" is not a respawn either
+	replays::Replay odd;
+	odd.inputs = {Input::respawnEnd(30)};
+	Playback second;
+	CHECK(!replays::beginRespawn(second, odd, frame, {}));
+}
+
+static void testSyncCheck() {
+	replays::Replay replay;
+	replay.samples = {{60, 10.f, 5.f}, {120, 20.f, 5.f}, {180, 30.f, 5.f}, {240, 40.f, 5.f}};
+
+	Playback playback;
+	SyncState sync;
+
+	CHECK(!replays::checkSync(playback, sync, replay, 0, 0, 0));        // no sample for step 0
+	CHECK(!replays::checkSync(playback, sync, replay, 60, 10.f, 5.f));  // exact match
+	CHECK(sync.checked == 1 && !sync.lost);
+	CHECK(!replays::checkSync(playback, sync, replay, 120, 20.5f, 5.f)); // small difference: fine
+	CHECK(!sync.lost);
+
+	// Skipping ahead past a sample is fine: it is simply passed
+	CHECK(replays::checkSync(playback, sync, replay, 240, 44.f, 5.f));   // 4 units off: lost, reported once
+	CHECK(sync.lost && sync.lostFrame == 240 && sync.lostDistance > 3.9f && sync.lostDistance < 4.1f);
+	CHECK(sync.worstDistance == sync.lostDistance);
+
+	replays::Replay again = replay;
+	again.samples.push_back({300, 50.f, 5.f});
+	CHECK(!replays::checkSync(playback, sync, again, 300, 90.f, 5.f));   // already lost: not reported again
+	CHECK(sync.lostFrame == 240);
+}
+
+// ---------------------------------------------------------------------------
+// A tiny platformer to prove the respawn handling.
+//
+// The player runs right (1 unit per step). A trap at x = 80 kills it unless a jump is active
+// at that moment, and the jump only counts if pressed within 2 steps of reaching it. The
+// checkpoint is at x = 50. Dying takes `delay` steps before the respawn (as in the real game,
+// where the delay is time-based and varies slightly between two runs). The game itself
+// re-presses the held direction during the respawn, exactly as a held finger would.
+// ---------------------------------------------------------------------------
+
+namespace {
+	constexpr uint8_t JUMP = 1;
+	constexpr uint8_t RIGHT = 2;
+
+	struct Toy {
+		float x = 0;
+		float checkpoint = 0;
+		bool right = false;
+		int jumpLeft = 0;
+		bool alive = true;
+		int deadFor = 0;
+		int deaths = 0;
+		bool done = false;
+
+		void press(Input const& in) {
+			if (in.button == RIGHT) right = in.down;
+			else if (in.button == JUMP && in.down) jumpLeft = 2;
+		}
+
+		// One step of the world. True if the player just died.
+		bool physics() {
+			if (!alive) {
+				if (deadFor > 0) deadFor--;
+				return false;
+			}
+			if (right) x += 1;
+			if (x >= 50) checkpoint = 50;
+
+			bool died = false;
+			if (x == 80 && jumpLeft == 0) {
+				alive = false;
+				died = true;
+				deaths++;
+			}
+			if (jumpLeft > 0) jumpLeft--;
+			if (x >= 120) done = true;
+			return died;
+		}
+
+		void reset() {
+			x = checkpoint;
+			right = false;
+			jumpLeft = 0;
+			alive = true;
+		}
+	};
+
+	struct Recorded {
+		replays::Replay replay;
+		float finalX = 0;
+		uint32_t finalFrame = 0;
+		int deaths = 0;
+	};
+
+	// The first attempt dies at the trap, the player respawns at the checkpoint and gets it right
+	Recorded recordRun(int respawnDelay) {
+		Toy toy;
+		Recorded out;
+		uint32_t frame = 0;
+		bool fingerDown = false;
+
+		auto handle = [&](bool down, uint8_t button) {
+			Input in{frame, down, true, button};
+			out.replay.inputs.push_back(in);
+			toy.press(in);
+		};
+
+		while (!toy.done && frame < 5000) {
+			if (frame == 0) { fingerDown = true; handle(true, RIGHT); }
+			if (toy.alive && toy.deaths >= 1 && toy.x == 79 && toy.jumpLeft == 0) handle(true, JUMP);
+
+			if (toy.physics()) toy.deadFor = respawnDelay;
+			if (frame % replays::SAMPLE_INTERVAL == 0 && toy.alive) out.replay.samples.push_back({frame, toy.x, 0});
+			frame++;
+
+			if (!toy.alive && toy.deadFor == 0) {
+				out.replay.inputs.push_back(Input::respawnBegin(frame));
+				toy.reset();
+				if (fingerDown) handle(true, RIGHT);       // the game re-applies the held button
+				out.replay.inputs.push_back(Input::respawnEnd(frame));
+			}
+		}
+
+		out.replay.totalSteps = frame;
+		out.finalX = toy.x;
+		out.finalFrame = frame;
+		out.deaths = toy.deaths;
+		return out;
+	}
+
+	struct Watched {
+		bool finished = false;
+		bool failed = false;        // the replay had no matching respawn
+		float finalX = 0;
+		uint32_t finalFrame = 0;
+		int deaths = 0;
+		SyncState sync;
+		int64_t drift = 0;
+	};
+
+	// aligned = how v2.1.0 plays platformer replays. Not aligned = how earlier versions did: step
+	// numbers just keep counting, and the held direction is pressed again after a respawn.
+	Watched watchRun(replays::Replay const& replay, int respawnDelay, bool aligned) {
+		Toy toy;
+		Watched out;
+		Playback playback;
+		uint32_t frame = 0;
+		auto sink = [&](Input const& in) { toy.press(in); };
+
+		while (!toy.done && frame < 5000) {
+			if (aligned) {
+				replays::pressDueInputs(playback, replay, frame, sink);
+			} else {
+				while (playback.next < replay.inputs.size() && replay.inputs[playback.next].frame <= frame) {
+					auto const& in = replay.inputs[playback.next++];
+					if (!in.isMarker()) replays::applyInput(playback, in, sink);
+				}
+			}
+
+			if (toy.physics()) toy.deadFor = respawnDelay;
+			if (aligned && frame % replays::SAMPLE_INTERVAL == 0 && toy.alive) {
+				replays::checkSync(playback, out.sync, replay, frame, toy.x, 0);
+			}
+			frame++;
+
+			if (!toy.alive && toy.deadFor == 0) {
+				if (aligned) {
+					if (!replays::beginRespawn(playback, replay, frame, sink)) { out.failed = true; break; }
+					toy.reset();
+					replays::endRespawn(playback, replay, sink);
+				} else {
+					toy.reset();
+					if (playback.held & replays::heldBit(true, RIGHT)) toy.right = true;
+				}
+			}
+		}
+
+		out.finished = toy.done;
+		out.finalX = toy.x;
+		out.finalFrame = frame;
+		out.deaths = toy.deaths;
+		out.drift = playback.lastRespawnDrift;
+		return out;
+	}
+}
+
+static void testRecordedPlatformerRunIsValid() {
+	auto run = recordRun(100);
+	CHECK(run.deaths == 1);
+	CHECK(run.finalX >= 120);
+	CHECK(run.replay.respawnCount() == 1);
+	CHECK(replays::decode(replays::encode(run.replay)).has_value());   // what is saved can be loaded
+}
+
+static void testPlatformerReplayKeepsUpWhenTheRespawnIsLate() {
+	auto run = recordRun(100);
+	for (int delay : {100, 103, 97, 110, 90}) {
+		auto watched = watchRun(run.replay, delay, true);
+		CHECK(!watched.failed);
+		CHECK(watched.finished);
+		CHECK(watched.deaths == 1);                         // only the recorded death
+		CHECK(watched.finalFrame == run.finalFrame);        // finishes on the recorded step
+		CHECK(watched.finalX == run.finalX);
+		CHECK(!watched.sync.lost);
+		CHECK(watched.sync.checked > 0);
+		CHECK(watched.drift == delay - 100);                // the drift is measured and reported
+	}
+}
+
+// The same replays played the old way: this is why platformers always desynced
+static void testOldPlatformerPlaybackDesyncs() {
+	auto run = recordRun(100);
+
+	auto control = watchRun(run.replay, 100, false);        // identical respawn timing: fine
+	CHECK(control.finished && control.deaths == 1);
+
+	for (int delay : {97, 103}) {
+		auto watched = watchRun(run.replay, delay, false);
+		CHECK(watched.deaths != 1 || !watched.finished);    // a few steps of drift ruins the jump
+	}
+}
+
+static void testMissingRespawnIsReportedNotIgnored() {
+	auto run = recordRun(100);
+
+	// Remove the respawn markers: the replay cannot know a respawn was expected
+	replays::Replay stripped = run.replay;
+	stripped.inputs.erase(std::remove_if(stripped.inputs.begin(), stripped.inputs.end(),
+		[](Input const& in) { return in.isMarker(); }), stripped.inputs.end());
+
+	auto watched = watchRun(stripped, 100, true);
+	CHECK(watched.failed);
+}
+
 int main() {
 	testRoundTrip();
 	testEmptyReplay();
@@ -297,6 +712,18 @@ int main() {
 	testLibraryOrderAndContent();
 	testLibrarySingularAndSpecialNames();
 	testLibraryIsLimited();
+	testMarkersAndSamplesRoundTrip();
+	testVersionThreeFiles();
+	testBadSamplesAreRejected();
+	testLibraryShowsRespawns();
+	testPressDueStopsAtRespawnMarker();
+	testRespawnAlignsTheStepCounter();
+	testRespawnWithoutMatchingRecordingFails();
+	testSyncCheck();
+	testRecordedPlatformerRunIsValid();
+	testPlatformerReplayKeepsUpWhenTheRespawnIsLate();
+	testOldPlatformerPlaybackDesyncs();
+	testMissingRespawnIsReportedNotIgnored();
 
 	if (failures == 0) std::printf("All tests passed\n");
 	return failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;

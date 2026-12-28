@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.1.0
+- **Fixed** platformer replays going out of sync. Respawns are now part of the recording and the replay lines up with each one, so a different respawn delay no longer shifts every click after it
+- **Fixed** buttons the game presses by itself while respawning (a held direction) now being recorded and replayed instead of guessed
+- **Added** a position check: replays save where the player is every quarter of a second, and tell you when a replay stops matching, with the time and distance
+- **Added** a setting to stop a replay as soon as it goes out of sync
+- **Added** respawns and the sync status to the Replay Info panel, and the respawn count to the Replay Library
+- **Changed** platformer replays recorded before this version can not line up and should be recorded again
+
 ## v2.0.3
 - **Changed** the Replay Library is now a proper popup with a title, a scrollable list and Close and Open folder buttons
 - **Added** tests for the library list

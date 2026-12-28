@@ -10,7 +10,8 @@ using namespace geode::prelude;
 
 namespace {
 	constexpr float PANEL_WIDTH = 220.f;
-	constexpr float PANEL_HEIGHT = 108.f;
+	constexpr float PANEL_HEIGHT = 130.f;
+	constexpr int LIVE_LINES = 7;   // lines that change while the replay plays
 	constexpr float MARGIN = 8.f;
 	constexpr float REFRESH_TIME = 0.1f; // seconds between updates of the live numbers
 	constexpr int Z_ORDER = 1000;
@@ -86,7 +87,7 @@ namespace {
 			levelName->setPosition({MARGIN + 11.f, PANEL_HEIGHT - 31.f});
 			this->addChild(levelName, 2);
 
-			for (int i = 0; i < 5; i++) {
+			for (int i = 0; i < LIVE_LINES; i++) {
 				auto label = CCLabelBMFont::create("", "chatFont.fnt");
 				label->setScale(0.48f);
 				label->setAnchorPoint({0.f, 0.5f});
@@ -175,8 +176,8 @@ namespace {
 				: 0.f;
 
 			std::string next = "none left";
-			if (s.next < replay.inputs.size()) {
-				uint32_t at = replay.inputs[s.next].frame;
+			if (s.play.next < replay.inputs.size()) {
+				uint32_t at = replay.inputs[s.play.next].frame;
 				next = replays::strf("step %u", at > s.frame ? at - s.frame : 0u);
 			}
 
@@ -184,9 +185,29 @@ namespace {
 				replays::formatDuration(s.frame / replays::STEPS_PER_SECOND).c_str(),
 				replays::formatDuration(replay.seconds()).c_str()).c_str());
 			m_liveLabels[1]->setString(replays::strf("Progress: %u%%", static_cast<unsigned>(percent * 100.f)).c_str());
-			m_liveLabels[2]->setString(replays::strf("Clicks: %zu / %zu", s.pressesPlayed, m_totalPresses).c_str());
+			m_liveLabels[2]->setString(replays::strf("Clicks: %zu / %zu", s.play.pressesPlayed, m_totalPresses).c_str());
 			m_liveLabels[3]->setString(replays::strf("Next input in: %s", next.c_str()).c_str());
 			m_liveLabels[4]->setString(replays::strf("Playback speed: %s", s.playbackSpeedLabel()).c_str());
+
+			// Platformer respawns, and how far off the replay was at the last one
+			size_t respawns = replay.respawnCount();
+			m_liveLabels[5]->setString((respawns == 0
+				? std::string("Respawns: none")
+				: replays::strf("Respawns: %zu / %zu (last off by %lld steps)", s.play.respawnsPlayed, respawns,
+					static_cast<long long>(s.play.lastRespawnDrift))).c_str());
+
+			// Does the player still match the recording?
+			if (replay.samples.empty()) {
+				m_liveLabels[6]->setString("Sync check: not in this replay");
+				m_liveLabels[6]->setColor({225, 233, 241});
+			} else if (s.sync.lost) {
+				m_liveLabels[6]->setString(replays::strf("Sync: LOST at %s (%.1f off)",
+					replays::formatDuration(s.sync.lostFrame / replays::STEPS_PER_SECOND).c_str(), s.sync.lostDistance).c_str());
+				m_liveLabels[6]->setColor({255, 130, 90});
+			} else {
+				m_liveLabels[6]->setString(replays::strf("Sync: ok (%zu checks)", s.sync.checked).c_str());
+				m_liveLabels[6]->setColor({120, 235, 160});
+			}
 			m_progress->setContentSize({BAR_WIDTH * percent, 4.f});
 		}
 	};

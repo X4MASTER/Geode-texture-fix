@@ -18,6 +18,7 @@ While a replay is playing, open the pause menu and tap the **</>** button in the
 
 - Practice mode and testing don't save replays.
 - Platformer replays include checkpoint deaths and respawns.
+- Replays check themselves while they play. The mod saves where the player is every quarter of a second and tells you if the replay stops matching, and the Replay Info panel shows it too.
 - If the level gets updated, its old replay stops working.
 - If a replay goes out of sync (you die while watching), it stops with a message instead of repeating.
 - A replay can go wrong if the game runs differently from when you recorded it, for example after a game update or if you change the TPS.

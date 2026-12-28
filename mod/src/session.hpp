@@ -3,6 +3,7 @@
 #include <Geode/Geode.hpp>
 #include <chrono>
 #include <vector>
+#include "playback.hpp"
 #include "replay_format.hpp"
 
 namespace replays {
@@ -19,15 +20,25 @@ namespace replays {
 		bool playing = false;            // a replay is running in the current level
 		bool injecting = false;          // we are pressing a button ourselves
 		size_t speedIndex = 1;
-		size_t next = 0;                 // index of the next input to press
-		size_t pressesPlayed = 0;        // presses done so far
-		uint32_t held = 0;               // buttons being held: bits 0-3 player 1, bits 4-7 player 2
+		Playback play;                   // how far the replay has got (next input, buttons held, ...)
+		SyncState sync;                  // does the player still match the recording?
 		bool debug = false;              // show the debug overlay
 
 		// ---- Recording
 		bool recording = false;
 		bool recordingOverflowed = false;
 		std::vector<Input> recorded;
+		std::vector<Sample> recordedSamples;
+
+		// Adds one input to the recording. False if the recording is full.
+		bool record(Input const& input) {
+			if (recorded.size() >= MAX_REPLAY_INPUTS) {
+				recordingOverflowed = true;
+				return false;
+			}
+			recorded.push_back(input);
+			return true;
+		}
 
 		// Physics steps since the attempt started
 		uint32_t frame = 0;
@@ -67,11 +78,11 @@ namespace replays {
 		// Called at the start of every attempt
 		void beginAttempt() {
 			frame = 0;
-			next = 0;
-			pressesPlayed = 0;
-			held = 0;
+			play.restart();
+			sync = SyncState();
 			injecting = false;
 			recorded.clear();
+			recordedSamples.clear();
 			recordingOverflowed = false;
 		}
 
@@ -99,9 +110,4 @@ namespace replays {
 
 	// Is the setting with this key turned on?
 	bool enabled(char const* setting);
-
-	// Which bit of Session::held belongs to this button
-	inline uint32_t heldBit(bool player1, uint8_t button) {
-		return 1u << ((player1 ? 0 : 4) + (button & 3));
-	}
 }
